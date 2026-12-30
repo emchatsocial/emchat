@@ -155,7 +155,7 @@ jobs:
   again:
     name: Ask again if no Mac was free
     needs: test
-    if: ${{ always() && needs.test.result == 'cancelled' && github.run_attempt < 8 }}
+    if: ${{ always() && needs.test.result != 'success' && github.run_attempt < 8 }}
     runs-on: ubuntu-latest
     permissions:
       actions: write
