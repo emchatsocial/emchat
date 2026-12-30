@@ -1,0 +1,28 @@
+# GitHub gives up when no Mac is free for 15 minutes. The workflow "iPhone app" then starts this one,
+# which waits until that run has ended and starts it again (a run can't restart itself).
+name: iPhone app, again
+
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Number of the run to start again
+        required: true
+
+permissions:
+  actions: write
+
+jobs:
+  again:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ inputs.run }}
+    steps:
+      - run: |
+          for i in $(seq 40); do
+            [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq .status)" = completed ] && break
+            sleep 10
+          done
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/rerun"
