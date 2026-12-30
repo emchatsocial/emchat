@@ -16,9 +16,10 @@ final class InteractionController extends Controller
         $this->verifyCsrf();
         $user = require_login();
         $postId = (int) $params['id'];
+        $this->throttle('like', 300, 3600, "/p/{$postId}");
         $post = Post::find($postId, (int) $user['id']);
         if (!$post) {
-            json_response(['ok' => false, 'error' => 'Post unavailable.'], 404);
+            json_response(['ok' => false, 'error' => t('Post unavailable.')], 404);
         }
         $liked = Social::toggleLike((int) $user['id'], $postId);
         $count = (int) \App\App::db()->column('SELECT like_count FROM posts WHERE id = ?', [$postId]);
@@ -31,11 +32,12 @@ final class InteractionController extends Controller
         $user = require_login();
         $target = User::findByUsername($params['username'] ?? '');
         if (!$target) {
-            json_response(['ok' => false, 'error' => 'No such account.'], 404);
+            json_response(['ok' => false, 'error' => t('No such account.')], 404);
         }
         if ($target['suspended_at'] !== null) {
-            json_response(['ok' => false, 'error' => 'That account is unavailable.'], 404);
+            json_response(['ok' => false, 'error' => t('That account is unavailable.')], 404);
         }
+        $this->throttle('follow', 100, 3600, '/@' . $target['username']);
         $status = Social::follow((int) $user['id'], (int) $target['id']);
         $this->respond(['ok' => true, 'status' => $status], '/@' . $target['username']);
     }
@@ -122,6 +124,7 @@ final class InteractionController extends Controller
     {
         $this->verifyCsrf();
         $user = require_login();
+        $this->throttle('report', 20, 3600, '/@' . ($params['username'] ?? ''));
         $target = User::findByUsername($params['username'] ?? '');
         if ($target && (int) $target['id'] !== (int) $user['id']) {
             \App\Models\Report::file(
@@ -130,7 +133,7 @@ final class InteractionController extends Controller
                 (string) Request::input('note', '')
             );
         }
-        flash('Thanks — our team will review this account.');
+        flash(t('Thanks — our team will review this account.'));
         $this->respond(['ok' => true], '/@' . ($target['username'] ?? ''));
     }
 

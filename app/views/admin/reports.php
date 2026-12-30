@@ -1,5 +1,5 @@
 <?php
-/** @var array $reports */
+/** @var array $reports  @var array $removed */
 use App\Models\Report as ReportModel;
 ?>
 <div class="page-head"><h1>Reports</h1></div>
@@ -57,6 +57,48 @@ use App\Models\Report as ReportModel;
                 </button>
               </form>
             <?php endif; ?>
+          </div>
+        </footer>
+      </article>
+    <?php endforeach; ?>
+  </div>
+<?php endif; ?>
+
+<div class="page-head"><h1 role="heading" aria-level="2">Removed automatically</h1></div>
+<?php if (!\App\SpamCheck::enabled()): ?>
+  <p class="muted">The automatic crypto check is off: <code>spam_check</code> is missing in the config file.</p>
+<?php else: ?>
+  <form method="post" action="<?= e(url('/admin/spam-check/test')) ?>">
+    <?= csrf_field() ?>
+    <p class="muted">The automatic crypto check is on.<?= $removed ? '' : ' Nothing removed in the last 30 days.' ?> <button class="btn btn--ghost btn--sm" type="submit">Test it</button></p>
+  </form>
+<?php endif; ?>
+<?php if ($removed): ?>
+  <div class="admin-reports">
+    <?php foreach ($removed as $r): ?>
+      <article class="admin-report">
+        <header class="admin-report__head">
+          <span class="admin-pill admin-pill--danger"><?= icon('shield', '', 12) ?> Crypto promotion</span>
+          <time class="muted"><?= e(time_ago($r['created_at'])) ?></time>
+        </header>
+        <p class="admin-report__note"><?= e($r['reason']) ?></p>
+        <div class="admin-report__subject">
+          <p><strong>@<?= e($r['username']) ?>:</strong> <?= $r['body'] !== '' ? e(mb_strimwidth($r['body'], 0, 400, '…')) : '<em>Photo only</em>' ?></p>
+          <?php foreach ($r['media'] as $m): ?><img src="<?= e(media_url($m['path'])) ?>" alt="<?= e($m['alt'] !== '' ? $m['alt'] : 'Photo from the removed post') ?>" height="120" loading="lazy"> <?php endforeach; ?>
+        </div>
+        <footer class="admin-report__foot">
+          <a class="muted" href="<?= e(url('@' . $r['username'])) ?>" target="_blank" rel="noopener">View profile →</a>
+          <div class="admin-report__actions">
+            <form method="post" action="<?= e(url('/admin/removed/' . $r['id'] . '/restore')) ?>" data-ajax="admin-action">
+              <?= csrf_field() ?>
+              <button class="btn btn--ghost btn--sm" type="submit">Put back</button>
+            </form>
+            <?php if ($r['suspended_at'] === null): ?>
+              <form method="post" action="<?= e(url('/admin/users/' . $r['user_id'] . '/suspend')) ?>" data-ajax="admin-action" data-confirm="Suspend @<?= e($r['username']) ?>? They'll be signed out immediately.">
+                <?= csrf_field() ?>
+                <button class="btn btn--danger btn--sm" type="submit"><?= icon('ban', '', 14) ?> Suspend account</button>
+              </form>
+            <?php else: ?><span class="admin-pill admin-pill--danger">Suspended</span><?php endif; ?>
           </div>
         </footer>
       </article>

@@ -15,7 +15,7 @@ final class ProfileController extends Controller
         $username = $params['username'] ?? '';
         $profile = User::findByUsername($username);
         if (!$profile) {
-            abort(404, 'There is no @' . e($username) . ' here.');
+            abort(404, t('There is no @{0} here.', [e($username)]));
         }
         $viewer = current_user();
         $viewerId = $viewer ? (int) $viewer['id'] : null;
@@ -23,7 +23,7 @@ final class ProfileController extends Controller
 
         if ($profile['suspended_at'] !== null) {
             $this->render('profile-suspended', [
-                'meta'    => $this->meta(['title' => 'Account suspended · ' . config('app_name'), 'robots' => 'noindex,nofollow']),
+                'meta'    => $this->meta(['title' => t('Account suspended') . ' · ' . config('app_name'), 'robots' => 'noindex,nofollow']),
                 'profile' => $profile,
                 'is_admin_viewer' => $isAdminViewer,
             ], $viewer ? 'app' : 'marketing');
@@ -44,7 +44,9 @@ final class ProfileController extends Controller
         $canView = User::canViewProfilePosts($profile, $viewerId);
         // Public posts show to everyone, even on private accounts; byUser()
         // filters out anything this viewer isn't allowed to see.
-        $posts = Post::byUser((int) $profile['id'], $viewerId, $tab === 'replies', 30);
+        $posts = $tab === 'posts'
+            ? Post::profile((int) $profile['id'], $viewerId, 30)
+            : Post::byUser((int) $profile['id'], $viewerId, $tab === 'replies', 30);
         if ($tab === 'media') {
             $posts = array_values(array_filter($posts, static fn ($p) => !empty($p['media'])));
         }
@@ -91,7 +93,7 @@ final class ProfileController extends Controller
         $viewer = current_user();
         $viewerId = $viewer ? (int) $viewer['id'] : null;
         if (!User::canViewProfilePosts($profile, $viewerId)) {
-            abort(403, 'This account is private.');
+            abort(403, t('This account is private.'));
         }
         $people = $kind === 'followers'
             ? Social::followerList((int) $profile['id'])
@@ -100,7 +102,7 @@ final class ProfileController extends Controller
 
         $this->render('connections', [
             'meta'    => $this->meta([
-                'title'  => ucfirst($kind) . " of @{$profile['username']} · " . config('app_name'),
+                'title'  => ($kind === 'followers' ? t('Followers of @{0}', [$profile['username']]) : t('Following of @{0}', [$profile['username']])) . ' · ' . config('app_name'),
                 'robots' => 'noindex,follow',
             ]),
             'profile' => User::withStats($profile, $viewerId),
@@ -122,7 +124,7 @@ final class ProfileController extends Controller
         $this->render('card', [
             'meta' => $this->meta([
                 'title'       => "{$profile['display_name']} (@{$profile['username']})",
-                'description' => mb_substr($profile['bio'] ?: 'View this profile card on ' . config('app_name'), 0, 200),
+                'description' => mb_substr($profile['bio'] ?: t('View this profile card on {0}', [config('app_name')]), 0, 200),
                 'canonical'   => url('@' . $profile['username'] . '/card'),
                 'og_image'    => $profile['avatar_path'] ? url(media_url($profile['avatar_path'])) : url('/assets/img/og-default.png?v=3'),
             ]),

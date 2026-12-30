@@ -18,6 +18,7 @@ final class SitemapController extends Controller
         $urls = [
             ['loc' => url('/'), 'priority' => '1.0', 'freq' => 'daily'],
             ['loc' => url('/about'), 'priority' => '0.8', 'freq' => 'monthly'],
+            ['loc' => url('/download'), 'priority' => '0.8', 'freq' => 'monthly'],
             ['loc' => url('/updates'), 'lastmod' => $latestUpdate, 'priority' => '0.7', 'freq' => 'weekly'],
             ['loc' => url('/transparency'), 'priority' => '0.6', 'freq' => 'monthly'],
             ['loc' => url('/login'), 'priority' => '0.5', 'freq' => 'monthly'],
@@ -47,7 +48,7 @@ final class SitemapController extends Controller
         // Public posts from public, Discoverable, non-suspended accounts.
         $posts = App::db()->all(
             "SELECT p.id, COALESCE(p.edited_at, p.created_at) AS updated FROM posts p JOIN users u ON u.id = p.user_id
-             WHERE p.visibility = 'public' AND p.deleted_at IS NULL
+             WHERE p.visibility = 'public' AND p.deleted_at IS NULL AND p.reply_to_id IS NULL
                AND u.is_private = 0 AND u.discoverable = 1 AND u.suspended_at IS NULL
              ORDER BY p.id DESC LIMIT 20000"
         );

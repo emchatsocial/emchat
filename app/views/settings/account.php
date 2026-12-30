@@ -1,39 +1,34 @@
 <?php /** @var array $user  @var string $section */ ?>
-<div class="page-head"><h1>Settings</h1></div>
-<?= $view->partial('settings_nav', ['section' => $section]) ?>
+<?= $view->partial('settings_open', ['section' => $section, 'title' => t('Account')]) ?>
 
-<section class="panel">
-  <h2 class="panel__title">Sign-in email</h2>
-  <p><strong><?= e($user['email']) ?></strong> — verified <?= e(date('M j, Y', strtotime($user['email_verified_at'] ?? 'now'))) ?>.</p>
-  <p class="muted">Your account has no password. Sign-in links are the only way in.</p>
-</section>
+<h2 class="setnav__title"><?= t('Signing in') ?></h2>
+<div class="setlist">
+  <div class="setrow">
+    <span class="setrow__ico"><?= icon('mail', '', 20) ?></span>
+    <span class="setrow__text"><strong><?= e($user['email']) ?></strong><small><?= t('Verified {0}', [e(nice_date('M j, Y', strtotime($user['email_verified_at'] ?? 'now')))]) ?></small></span>
+  </div>
+</div>
+<p class="setnote"><?= t('Your account has no password. We email you a link each time you sign in.') ?></p>
 
-<section class="panel">
-  <h2 class="panel__title">Download your data</h2>
-  <p>Get a machine-readable JSON copy of your account, posts, comments, likes, follows, and messages you sent.</p>
+<h2 class="setnav__title"><?= t('Your data') ?></h2>
+<div class="setlist">
   <form method="post" action="<?= e(url('/settings/account/export')) ?>">
     <?= csrf_field() ?>
-    <button class="btn btn--ghost" type="submit">Export my data</button>
+    <button class="setrow" type="submit">
+      <span class="setrow__ico"><?= icon('download', '', 20) ?></span>
+      <span class="setrow__text"><strong><?= t('Download your data') ?></strong><small><?= t('Your account, posts, comments, likes, follows and the messages you sent, as a JSON file') ?></small></span>
+    </button>
   </form>
-</section>
+</div>
 
-<section class="panel">
-  <h2 class="panel__title">Log out</h2>
-  <form method="post" action="<?= e(url('/logout')) ?>">
-    <?= csrf_field() ?>
-    <button class="btn btn--ghost" type="submit">Log out of EMChat</button>
-  </form>
-</section>
-
-<section class="panel panel--danger">
-  <h2 class="panel__title">Delete account</h2>
-  <p>This permanently removes your profile, posts, photos, messages, and connections. It cannot be undone.</p>
-  <form method="post" action="<?= e(url('/settings/account/delete')) ?>" onsubmit="return confirm('Permanently delete your account? This cannot be undone.')">
-    <?= csrf_field() ?>
-    <label class="field">
-      <span class="field__label">Type <strong>@<?= e($user['username']) ?></strong> to confirm</span>
-      <input type="text" name="confirm" autocomplete="off" placeholder="@<?= e($user['username']) ?>">
-    </label>
-    <button class="btn btn--danger" type="submit">Delete my account</button>
-  </form>
-</section>
+<h2 class="setnav__title"><?= t('Delete account') ?></h2>
+<form class="setlist setlist--form setdelete" method="post" action="<?= e(url('/settings/account/delete')) ?>" data-confirm-submit="Permanently delete your account? This can't be undone.">
+  <?= csrf_field() ?>
+  <p><?= t('This permanently removes your profile, posts, photos, messages and connections. It can\'t be undone.') ?></p>
+  <label class="field">
+    <span class="field__label"><?= t('Type <strong>{0}</strong> to confirm', [e($user['username'])]) ?></span>
+    <input type="text" name="confirm" autocomplete="off" autocapitalize="none" spellcheck="false">
+  </label>
+  <button class="btn btn--danger" type="submit"><?= t('Delete my account') ?></button>
+</form>
+</section></div>

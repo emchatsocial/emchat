@@ -40,6 +40,30 @@ final class E2E
         return in_array((int) $user['id'], array_map('intval', array_filter($list, 'is_numeric')), true);
     }
 
+    /**
+     * Accounts made from this moment on (UTC) choose a PIN as the last step of signing up.
+     * Members from before are only reminded, so nobody is shut out of an account they already use.
+     */
+    private const PIN_SINCE = '2026-12-29 05:54:00';
+
+    /** Does this account have to keep a PIN-locked backup of its keys? */
+    public static function pinRequired(?array $user): bool
+    {
+        return self::enabledFor($user) && (string) ($user['created_at'] ?? '') >= self::PIN_SINCE;
+    }
+
+    /** True until a member who has to choose a PIN has done so. */
+    public static function needsPin(?array $user): bool
+    {
+        return self::pinRequired($user) && !self::hasBackup((int) $user['id']);
+    }
+
+    /** Will someone who signs up now be asked for a PIN? */
+    public static function pinForNewMembers(): bool
+    {
+        return self::enabledFor(['id' => 0, 'username' => '', 'role' => 'user']);
+    }
+
     /** e2e1: original 1:1 text format. e2e2: current format (1:1 and groups, text + attachments). */
     public static function isEnvelope(string $body): bool
     {
@@ -197,7 +221,7 @@ final class E2E
     }
 
     /**
-     * Optional PIN-locked backup of the user's keys (like WhatsApp's encrypted backup).
+     * PIN-locked backup of the user's keys (like WhatsApp's encrypted backup).
      * Every backup is kept, so a PIN used before starting fresh can still restore older messages.
      */
     public static function saveBackup(int $userId, string $keyring, string $salt, int $iterations, bool $replace = false): void

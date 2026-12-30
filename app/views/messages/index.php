@@ -5,10 +5,10 @@
   </div>
   <div class="messenger__panel messenger__panel--empty">
     <div class="empty">
-      <div class="empty__icon"><?= icon('send', '', 40) ?></div>
-      <h2>Your messages</h2>
-      <p>Send private messages, photos and files to people on EMChat.</p>
-      <a class="btn btn--primary" href="<?= e(url('/messages/new')) ?>">Send message</a>
+      <div class="empty__icon"><?= icon('chat', '', 34) ?></div>
+      <h2><?= t('Your messages') ?></h2>
+      <p><?= t('Send private messages, photos and files to people on EMChat.') ?></p>
+      <a class="btn btn--primary" href="<?= e(url('/messages/new')) ?>"><?= t('Send message') ?></a>
     </div>
   </div>
 </div>

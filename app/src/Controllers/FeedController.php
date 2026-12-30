@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\App;
 use App\Request;
 use App\Models\Post;
 use App\Models\User;
@@ -25,14 +26,25 @@ final class FeedController extends Controller
             ]);
         }
 
-        $suggestions = $this->suggestions((int) $user['id']);
         $this->render('feed', [
-            'meta'        => $this->meta(['title' => 'Home · ' . config('app_name'), 'robots' => 'noindex,nofollow']),
+            'meta'        => $this->meta(['title' => t('Home') . ' · ' . config('app_name'), 'robots' => 'noindex,nofollow']),
             'posts'       => $posts,
             'next'        => $next,
-            'suggestions' => $suggestions,
-            'empty_hint'  => empty($posts) && $before === null,
+            'steps'       => count($posts) < 5 ? $this->steps($user) : [],
         ]);
+    }
+
+    /** The first steps in a new account: name => done. Empty once all of them are. */
+    private function steps(array $user): array
+    {
+        $id = (int) $user['id'];
+        $steps = [
+            'photo'  => !empty($user['avatar_path']),
+            'bio'    => trim((string) ($user['bio'] ?? '')) !== '',
+            'people' => (bool) App::db()->column('SELECT 1 FROM follows WHERE follower_id = ? LIMIT 1', [$id]),
+            'post'   => (bool) App::db()->column('SELECT 1 FROM posts WHERE user_id = ? AND deleted_at IS NULL AND reply_to_id IS NULL LIMIT 1', [$id]),
+        ];
+        return in_array(false, $steps, true) ? $steps : [];
     }
 
     public function explore(): void
@@ -44,12 +56,12 @@ final class FeedController extends Controller
         // Logged-out visitors see the owner's latest public posts, so the page isn't empty.
         $featured = (!$viewer && $q === '') ? \App\Models\Post::featured(10) : [];
 
-        $title = $q !== '' ? "Search: {$q} · " . config('app_name') : 'Find People · ' . config('app_name');
+        $title = $q !== '' ? t('Search: {0}', [$q]) . ' · ' . config('app_name') : t('Find people') . ' · ' . config('app_name');
 
         $this->render('explore', [
             'meta' => $this->meta([
                 'title'       => $title,
-                'description' => 'Search for people to follow on EMChat Media.',
+                'description' => t('Search for people to follow on EMChat Media.'),
                 'canonical'   => url('/explore'),
                 // A search box with no results has nothing worth indexing.
                 'robots'      => 'noindex,follow',
@@ -67,19 +79,5 @@ final class FeedController extends Controller
             $out .= $this->view->partial('post', ['post' => $post, 'viewer' => current_user()]);
         }
         return $out;
-    }
-
-    private function suggestions(int $userId): array
-    {
-        return \App\App::db()->all(
-            "SELECT u.* FROM users u
-             WHERE u.id <> ? AND u.discoverable = 1 AND u.is_private = 0 AND u.suspended_at IS NULL
-               AND u.id NOT IN (SELECT followee_id FROM follows WHERE follower_id = ?)
-               AND u.id NOT IN (SELECT blocked_id FROM blocks WHERE blocker_id = ?)
-               AND u.id NOT IN (SELECT blocker_id FROM blocks WHERE blocked_id = ?)
-             ORDER BY (SELECT COUNT(*) FROM follows f WHERE f.followee_id = u.id) DESC, u.id DESC
-             LIMIT 5",
-            [$userId, $userId, $userId, $userId]
-        );
     }
 }

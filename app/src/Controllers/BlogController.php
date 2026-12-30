@@ -15,6 +15,7 @@ final class BlogController extends Controller
         $articles = self::all();
         $this->render('blog/index', [
             'meta' => $this->meta([
+                'english'     => true,
                 'title'       => 'EMChat Media Blog: Privacy, Social Media and Staying in Control',
                 'description' => 'Practical guides on online privacy, photo safety and using social media on your own terms, from the team behind EMChat Media.',
                 'canonical'   => url('/blog'),
@@ -33,6 +34,7 @@ final class BlogController extends Controller
         $others = array_values(array_filter(self::all(), fn ($a) => $a['slug'] !== $article['slug']));
         $this->render('blog/show', [
             'meta' => $this->meta([
+                'english'     => true,
                 'title'       => $article['title'] . ' · EMChat Media Blog',
                 'description' => $article['description'],
                 'canonical'   => url('/blog/' . $article['slug']),

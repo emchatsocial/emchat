@@ -30,10 +30,10 @@ final class Upload
     public static function messageFile(array $file): array
     {
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_INI_SIZE) {
-            return ['error' => 'That file is larger than the server allows.'];
+            return ['error' => t('That file is larger than the server allows.')];
         }
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_file($file['tmp_name'])) {
-            return ['error' => 'Upload failed. Try again.'];
+            return ['error' => t('Upload failed. Try again.')];
         }
 
         $finfo = new \finfo(FILEINFO_MIME_TYPE);
@@ -61,11 +61,11 @@ final class Upload
             default                   => [null, [], null],
         };
         if ($kind === null) {
-            return ['error' => 'That file type isn\'t supported.'];
+            return ['error' => t('That file type isn\'t supported.')];
         }
         $limit = (int) App::config($limitKey, 20 * 1024 * 1024);
         if ($size > $limit) {
-            return ['error' => ucfirst($kind) . ' is larger than ' . round($limit / 1048576) . ' MB.'];
+            return ['error' => t('That file is larger than {0} MB.', [(int) round($limit / 1048576)])];
         }
 
         $ext = $allow[$mime];
@@ -73,7 +73,7 @@ final class Upload
         $full = rtrim((string) App::config('media_path'), '/') . '/' . $rel;
         @mkdir(dirname($full), 0775, true);
         if (!move_uploaded_file($file['tmp_name'], $full) && !rename($file['tmp_name'], $full)) {
-            return ['error' => 'Could not store the file.'];
+            return ['error' => t('Could not store the file.')];
         }
 
         $w = $h = 0;
@@ -93,21 +93,21 @@ final class Upload
     public static function encryptedBlob(array $file): array
     {
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_INI_SIZE) {
-            return ['error' => 'That file is larger than the server allows.'];
+            return ['error' => t('That file is larger than the server allows.')];
         }
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_file($file['tmp_name'])) {
-            return ['error' => 'Upload failed. Try again.'];
+            return ['error' => t('Upload failed. Try again.')];
         }
         $size = (int) ($file['size'] ?? filesize($file['tmp_name']));
         $limit = max((int) App::config('max_video_bytes', 40 * 1024 * 1024), (int) App::config('max_file_bytes', 20 * 1024 * 1024)) + 65536;
         if ($size < 28 || $size > $limit) {
-            return ['error' => 'That file is too large.'];
+            return ['error' => t('That file is too large.')];
         }
         $rel = 'messages/' . date('Y/m') . '/' . bin2hex(random_bytes(16)) . '.bin';
         $full = rtrim((string) App::config('media_path'), '/') . '/' . $rel;
         @mkdir(dirname($full), 0775, true);
         if (!move_uploaded_file($file['tmp_name'], $full) && !rename($file['tmp_name'], $full)) {
-            return ['error' => 'Could not store the file.'];
+            return ['error' => t('Could not store the file.')];
         }
         return ['kind' => 'file', 'path' => $rel, 'name' => 'encrypted', 'mime' => 'application/octet-stream', 'size' => $size, 'width' => 0, 'height' => 0];
     }

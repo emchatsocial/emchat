@@ -45,7 +45,9 @@ final class Auth
 
     public function login(int $userId): void
     {
-        session_regenerate_id(true);
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_regenerate_id(true);
+        }
         $_SESSION['uid'] = $userId;
         $this->loaded = false;
         $this->cache = null;
@@ -54,6 +56,9 @@ final class Auth
     public function logout(): void
     {
         $_SESSION = [];
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            return;
+        }
         if (ini_get('session.use_cookies')) {
             $params = session_get_cookie_params();
             setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'], $params['secure'], $params['httponly']);
@@ -84,7 +89,7 @@ final class Auth
     public function consumeLoginToken(string $raw): ?string
     {
         $row = $this->db->first(
-            'SELECT * FROM login_tokens WHERE token_hash = ? LIMIT 1',
+            "SELECT * FROM login_tokens WHERE token_hash = ? AND purpose = 'login' LIMIT 1",
             [hash('sha256', $raw)]
         );
         if (!$row || $row['consumed_at'] !== null || strtotime($row['expires_at']) < time()) {

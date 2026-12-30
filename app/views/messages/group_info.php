@@ -9,7 +9,7 @@ $me = (int) current_user()['id'];
   <div class="messenger__panel">
     <header class="messenger__head">
       <a class="back back--inline" href="<?= e(url('/messages/' . $cid)) ?>"><?= icon('arrow-left', '', 18) ?></a>
-      <strong>Group info</strong>
+      <strong><?= t('Group info') ?></strong>
     </header>
 
     <div class="ginfo">
@@ -23,8 +23,8 @@ $me = (int) current_user()['id'];
           <form method="post" action="<?= e(url('/messages/' . $cid . '/photo')) ?>" enctype="multipart/form-data" data-group-action>
             <?= csrf_field() ?>
             <label class="btn btn--ghost btn--sm">
-              <?= icon('camera', '', 15) ?> Change photo
-              <input type="file" name="photo" accept="image/*" hidden onchange="this.form.submit()">
+              <?= icon('camera', '', 15) ?> <?= t('Change photo') ?>
+              <input type="file" name="photo" accept="image/*" hidden data-submit-on-pick>
             </label>
           </form>
         <?php endif; ?>
@@ -33,18 +33,18 @@ $me = (int) current_user()['id'];
       <?php if ($is_admin): ?>
         <form class="ginfo__rename" method="post" action="<?= e(url('/messages/' . $cid . '/rename')) ?>" data-group-action>
           <?= csrf_field() ?>
-          <input type="text" name="title" value="<?= e($group['title']) ?>" maxlength="80" aria-label="Group name">
-          <button class="btn btn--ghost btn--sm" type="submit">Save</button>
+          <input type="text" name="title" value="<?= e($group['title']) ?>" maxlength="80" aria-label="<?= t('Group name') ?>">
+          <button class="btn btn--ghost btn--sm" type="submit"><?= t('Save') ?></button>
         </form>
       <?php else: ?>
-        <h2 class="ginfo__title"><?= e($group['title'] ?: 'Group') ?></h2>
+        <h2 class="ginfo__title"><?= e($group['title'] ?: t('Group')) ?></h2>
       <?php endif; ?>
 
-      <p class="ginfo__meta"><?= (int) $group['member_count'] ?> members</p>
+      <p class="ginfo__meta"><?= t('{0} members', [(int) $group['member_count']]) ?></p>
 
       <?php if ($is_admin && $addable): ?>
         <details class="ginfo__add">
-          <summary><?= icon('user-plus', '', 16) ?> Add people</summary>
+          <summary><?= icon('user-plus', '', 16) ?> <?= t('Add people') ?></summary>
           <form method="post" action="<?= e(url('/messages/' . $cid . '/members')) ?>" data-group-action>
             <?= csrf_field() ?>
             <div class="ginfo__addlist">
@@ -62,7 +62,7 @@ $me = (int) current_user()['id'];
                 </label>
               <?php endforeach; ?>
             </div>
-            <button class="btn btn--primary btn--sm" type="submit">Add selected</button>
+            <button class="btn btn--primary btn--sm" type="submit"><?= t('Add selected') ?></button>
           </form>
         </details>
       <?php endif; ?>
@@ -78,20 +78,20 @@ $me = (int) current_user()['id'];
               </span>
             </a>
             <div class="mrow__side">
-              <?php if ($isAdminRow): ?><span class="mrow__badge"><?= icon('crown', '', 12) ?> Admin</span><?php endif; ?>
+              <?php if ($isAdminRow): ?><span class="mrow__badge"><?= icon('crown', '', 12) ?> <?= t('Admin') ?></span><?php endif; ?>
               <?php if ($is_admin && $mid !== $me): ?>
                 <details class="mrow__menu">
-                  <summary aria-label="Member options"><?= icon('more', '', 16) ?></summary>
+                  <summary aria-label="<?= t('Member options') ?>"><?= icon('more', '', 16) ?></summary>
                   <div class="menu">
                     <form method="post" action="<?= e(url('/messages/' . $cid . '/members/' . $mid . '/role')) ?>" data-group-action>
                       <?= csrf_field() ?>
                       <input type="hidden" name="role" value="<?= $isAdminRow ? 'member' : 'admin' ?>">
-                      <button class="menu__item" type="submit"><?= icon($isAdminRow ? 'user-minus' : 'crown') ?> <?= $isAdminRow ? 'Remove as admin' : 'Make admin' ?></button>
+                      <button class="menu__item" type="submit"><?= icon($isAdminRow ? 'user-minus' : 'crown') ?> <?= $isAdminRow ? t('Remove as admin') : t('Make admin') ?></button>
                     </form>
                     <form method="post" action="<?= e(url('/messages/' . $cid . '/members/' . $mid . '/remove')) ?>"
-                          data-group-action data-confirm="Remove <?= e($m['display_name']) ?> from the group?">
+                          data-group-action data-confirm="<?= t('Remove {0} from the group?', [e($m['display_name'])]) ?>">
                       <?= csrf_field() ?>
-                      <button class="menu__item menu__item--danger" type="submit"><?= icon('user-minus') ?> Remove from group</button>
+                      <button class="menu__item menu__item--danger" type="submit"><?= icon('user-minus') ?> <?= t('Remove from group') ?></button>
                     </form>
                   </div>
                 </details>
@@ -102,9 +102,9 @@ $me = (int) current_user()['id'];
       </div>
 
       <form class="ginfo__leave" method="post" action="<?= e(url('/messages/' . $cid . '/leave')) ?>"
-            data-group-action data-confirm="Leave this group?">
+            data-group-action data-confirm="<?= t('Leave this group?') ?>">
         <?= csrf_field() ?>
-        <button class="btn btn--ghost btn--danger" type="submit"><?= icon('logout', '', 16) ?> Leave group</button>
+        <button class="btn btn--ghost btn--danger" type="submit"><?= icon('logout', '', 16) ?> <?= t('Leave group') ?></button>
       </form>
     </div>
   </div>

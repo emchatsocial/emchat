@@ -11,11 +11,44 @@ use App\Models\User;
 
 final class SettingsController extends Controller
 {
+    /** The settings menu. On phones it is a page of its own; on wider screens it sits beside each page. */
+    public function index(): void
+    {
+        $this->simplePage('index', 'home', t('Settings'));
+    }
+
+    /** Theme and text size are kept in the browser, so there is nothing to save here. */
+    public function appearance(): void
+    {
+        $this->simplePage('appearance', 'appearance', t('Appearance'));
+    }
+
+    /** Same form as the public /contact page, which also handles the sending. */
+    public function contact(): void
+    {
+        $this->simplePage('contact', 'contact', t('Contact us'), ['topics' => HomeController::CONTACT_TOPICS]);
+    }
+
+    public function about(): void
+    {
+        $this->simplePage('about', 'about', t('About EMChat'));
+    }
+
+    private function simplePage(string $view, string $section, string $title, array $data = []): void
+    {
+        $user = require_login();
+        $this->render('settings/' . $view, $data + [
+            'meta'    => $this->meta(['title' => $title . ' · ' . config('app_name'), 'robots' => 'noindex']),
+            'user'    => $user,
+            'section' => $section,
+        ]);
+    }
+
     public function profile(): void
     {
         $user = require_login();
         $this->render('settings/profile', [
-            'meta' => $this->meta(['title' => 'Edit profile · ' . config('app_name'), 'robots' => 'noindex']),
+            'meta' => $this->meta(['title' => t('Edit profile') . ' · ' . config('app_name'), 'robots' => 'noindex']),
             'user' => $user,
             'section' => 'profile',
         ]);
@@ -37,14 +70,14 @@ final class SettingsController extends Controller
             $website = 'https://' . $website;
         }
         if ($website !== '' && !filter_var($website, FILTER_VALIDATE_URL)) {
-            $this->back('That website URL doesn\'t look right.', '/settings/profile');
+            $this->back(t('That website URL doesn\'t look right.'), '/settings/profile');
         }
         if ($username !== $user['username']) {
             if (!User::validUsername($username)) {
-                $this->back('Handles are 3–30 characters: letters, numbers, underscores.', '/settings/profile');
+                $this->back(t('Handles are 3–30 characters: letters, numbers, underscores.'), '/settings/profile');
             }
             if (!User::usernameAvailable($username, $uid)) {
-                $this->back('That handle is taken.', '/settings/profile');
+                $this->back(t('That handle is taken.'), '/settings/profile');
             }
         }
         if ($displayName === '') {
@@ -78,12 +111,12 @@ final class SettingsController extends Controller
             $fresh = User::find($uid);
             json_response([
                 'ok'       => true,
-                'message'  => 'Profile saved',
+                'message'  => t('Profile saved'),
                 'username' => $fresh['username'],
                 'avatar'   => $fresh['avatar_path'] ? media_url($fresh['avatar_path']) : null,
             ]);
         }
-        flash('Profile saved.');
+        flash(t('Profile saved.'));
         redirect('/@' . $data['username']);
     }
 
@@ -96,9 +129,9 @@ final class SettingsController extends Controller
             App::db()->update('users', ['avatar_path' => null], 'id = :id', ['id' => $user['id']]);
         }
         if (Request::wantsJson()) {
-            json_response(['ok' => true, 'message' => 'Photo removed', 'avatar' => null]);
+            json_response(['ok' => true, 'message' => t('Photo removed'), 'avatar' => null]);
         }
-        flash('Profile photo removed.');
+        flash(t('Profile photo removed.'));
         redirect('/settings/profile');
     }
 
@@ -114,7 +147,7 @@ final class SettingsController extends Controller
             [$user['id']]
         );
         $this->render('settings/privacy', [
-            'meta'    => $this->meta(['title' => 'Privacy & safety · ' . config('app_name'), 'robots' => 'noindex']),
+            'meta'    => $this->meta(['title' => t('Privacy & safety') . ' · ' . config('app_name'), 'robots' => 'noindex']),
             'user'    => $user,
             'blocked' => $blocked,
             'muted'   => $muted,
@@ -139,9 +172,9 @@ final class SettingsController extends Controller
             App::db()->run("UPDATE follows SET status = 'accepted' WHERE followee_id = ? AND status = 'pending'", [$user['id']]);
         }
         if (Request::wantsJson()) {
-            json_response(['ok' => true, 'message' => 'Saved', 'is_private' => $isPrivate]);
+            json_response(['ok' => true, 'message' => t('Saved'), 'is_private' => $isPrivate]);
         }
-        flash('Privacy settings saved.');
+        flash(t('Privacy settings saved.'));
         redirect('/settings/privacy');
     }
 
@@ -153,7 +186,7 @@ final class SettingsController extends Controller
             redirect('/settings/privacy');
         }
         $this->render('settings/encryption', [
-            'meta'    => $this->meta(['title' => 'Encryption · ' . config('app_name'), 'robots' => 'noindex']),
+            'meta'    => $this->meta(['title' => t('Encryption') . ' · ' . config('app_name'), 'robots' => 'noindex']),
             'user'    => $user,
             'section' => 'encryption',
         ]);
@@ -163,7 +196,7 @@ final class SettingsController extends Controller
     {
         $user = require_login();
         $this->render('settings/account', [
-            'meta'    => $this->meta(['title' => 'Account · ' . config('app_name'), 'robots' => 'noindex']),
+            'meta'    => $this->meta(['title' => t('Account') . ' · ' . config('app_name'), 'robots' => 'noindex']),
             'user'    => $user,
             'section' => 'account',
         ]);
@@ -201,7 +234,7 @@ final class SettingsController extends Controller
         $this->verifyCsrf();
         $user = require_login();
         if (Request::input('confirm') !== $user['username']) {
-            $this->back('Type your handle exactly to confirm deletion.', '/settings/account');
+            $this->back(t('Type your handle exactly to confirm deletion.'), '/settings/account');
         }
         $uid = (int) $user['id'];
         $db = App::db();
@@ -239,7 +272,12 @@ final class SettingsController extends Controller
                 @unlink($base . ltrim($path, '/'));
             }
         }
+        \App\Models\AppToken::revokeAll($uid);
+        \App\Models\Post::unpin($uid);
         App::auth()->logout();
+        if (Request::isApi()) {
+            json_response(['ok' => true]);
+        }
         redirect('/?deleted=1');
     }
 

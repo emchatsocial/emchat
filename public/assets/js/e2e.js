@@ -11,14 +11,20 @@
  *    an existing browser shows "Allow?" with a 6-digit code derived from that key,
  *    then sends the user's keys encrypted to it. The server only relays ciphertext,
  *    so the full history becomes readable on the new device.
- *  - Optional backup: the keys locked with a PIN (PBKDF2-SHA256, 600k) for when no
- *    other device is available. The server never sees the PIN or a private key.
+ *  - Backup: the keys locked with a PIN (PBKDF2-SHA256, 600k) for when no other device
+ *    is available. New members choose the PIN as the last step of signing up, earlier
+ *    members are reminded. The server never sees the PIN or a private key.
  *  - Keys stay in this browser's IndexedDB across sign-outs.
  */
 (function () {
   'use strict';
   var meta = document.querySelector('meta[name="emc-e2e"]');
-  if (!meta || !window.crypto || !crypto.subtle || !window.indexedDB || !window.TextEncoder) return;
+  var step = document.querySelector('[data-pin-step]');
+  function cantStore() { return T('This browser can\'t store your encryption key. Use a normal window instead of a private one, or try another browser.'); }
+  if (!meta || !window.crypto || !crypto.subtle || !window.indexedDB || !window.TextEncoder) {
+    if (step) { var no = step.querySelector('[data-err]'); no.textContent = cantStore(); no.hidden = false; }
+    return;
+  }
 
   var UID = parseInt(meta.content, 10);
   var CSRF = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
@@ -48,13 +54,13 @@
   /* ---------- http ---------- */
   function getJSON(url) {
     return fetch(url, { headers: { 'X-Requested-With': 'fetch', Accept: 'application/json' }, credentials: 'same-origin' })
-      .then(function (r) { return r.json(); }).catch(function () { return { ok: false, error: 'Network error' }; });
+      .then(function (r) { return r.json(); }).catch(function () { return { ok: false, error: T('Network error') }; });
   }
   function postForm(url, data) {
     var p = new URLSearchParams(data); p.set('_csrf', CSRF);
     return fetch(url, { method: 'POST', credentials: 'same-origin', body: p,
       headers: { 'X-Requested-With': 'fetch', Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' } })
-      .then(function (r) { return r.json(); }).catch(function () { return { ok: false, error: 'Network error' }; });
+      .then(function (r) { return r.json(); }).catch(function () { return { ok: false, error: T('Network error') }; });
   }
 
   /* ---------- IndexedDB (non-extractable private keys) ---------- */
@@ -141,15 +147,16 @@
 
   /** First time (automatic), or "start fresh" on a device that can't get the old keys. */
   async function createKeys() {
+    try { (await idb()).close(); } catch (e) { throw new Error(cantStore()); }   // never register a key that can't be kept
     var kp = await subtle.generateKey(ECDH, true, ['deriveBits']);
     var pub = b64(await subtle.exportKey('spki', kp.publicKey));
     var res = await postForm('/x/e2e/setup', { public_key: pub });
-    if (!res.ok) throw new Error(res.error || 'Could not set up encryption.');
+    if (!res.ok) throw new Error(res.error || T('Could not set up encryption.'));
     privByPub[pub] = kp.privateKey; convKeys = {};
     await saveLocal();
     var hadBackup = !!(server && server.has_backup);
     var mineIds = (server && server.my_keys ? server.my_keys : []).concat([res.key_id]);
-    server = { key: { id: res.key_id, public_key: pub, created_at: null }, has_backup: hadBackup, backups: server ? server.backups : 0, my_keys: mineIds };
+    server = { key: { id: res.key_id, public_key: pub, created_at: null }, has_backup: hadBackup, backups: server ? server.backups : 0, my_keys: mineIds, pin_required: !!(server && server.pin_required) };
     keyCache[res.key_id] = { user_id: UID, public_key: pub };
     if (hadBackup) setStale(true);                 // this new key isn't in any backup yet
   }
@@ -160,14 +167,14 @@
       base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
   }
 
-  /** Optional backup: the keys, locked with a PIN only the user knows. */
+  /** Backup: the keys, locked with a PIN only the user knows. */
   /** replace: remove older backups (changing the PIN after proving the current one). */
   async function saveBackup(pin, replace) {
     var ring = await exportRing();
     var salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
     var ct = await subtle.encrypt({ name: 'AES-GCM', iv: iv }, await pinKey(pin, salt, ITERATIONS), enc.encode(JSON.stringify(ring)));
     var res = await postForm('/x/e2e/backup', { keyring: b64u(iv) + ':' + b64u(ct), salt: b64u(salt), iterations: String(ITERATIONS), replace: replace ? '1' : '0' });
-    if (!res.ok) throw new Error(res.error || 'Could not save the backup.');
+    if (!res.ok) throw new Error(res.error || T('Could not save the backup.'));
     server.has_backup = true; server.backups = replace ? 1 : (server.backups || 0) + 1;
     setStale(false);
   }
@@ -179,7 +186,7 @@
 
   async function deleteBackups() {
     var res = await postForm('/x/e2e/backup/delete', {});
-    if (!res.ok) throw new Error(res.error || 'Could not remove the backup.');
+    if (!res.ok) throw new Error(res.error || T('Could not remove the backup.'));
     server.has_backup = false; server.backups = 0; setStale(false);
   }
 
@@ -199,7 +206,7 @@
   /** Try the PIN on every backup the user ever made (old PINs keep working) and keep every key it unlocks. */
   async function restoreBackup(pin) {
     var b = await getJSON('/x/e2e/backup');
-    if (!b.ok) throw new Error(b.error || 'Could not load your backup.');
+    if (!b.ok) throw new Error(b.error || T('Could not load your backup.'));
     var list = b.backups || [], unlocked = 0, keys = {};
     for (var i = 0; i < list.length; i++) {
       var parts = String(list[i].keyring).split(':');
@@ -211,7 +218,7 @@
         unlocked++;
       } catch (e) { /* a backup made with a different PIN */ }
     }
-    if (!unlocked) throw new Error('That PIN doesn\'t match any of your backups.');
+    if (!unlocked) throw new Error(T('That PIN doesn\'t match any of your backups.'));
     await addRing({ keys: keys });
   }
 
@@ -345,9 +352,9 @@
         var blob = await new Promise(function (res) { c.toBlob(res, type, 0.9); });
         if (blob) return { data: await blob.arrayBuffer(), type: type, name: f.name.replace(/\.[a-z0-9]+$/i, '') + (type === 'image/png' ? '.png' : '.jpg'), size: blob.size, w: w, h: h };
       } catch (e) {}
-      throw new Error('This photo couldn\'t be processed. Try a JPG or PNG.');
+      throw new Error(T('This photo couldn\'t be processed. Try a JPG or PNG.'));
     }
-    if (/^image\//.test(f.type) && f.type !== 'image/gif') throw new Error('This photo format isn\'t supported. Use JPG, PNG, WebP or GIF.');
+    if (/^image\//.test(f.type) && f.type !== 'image/gif') throw new Error(T('This photo format isn\'t supported. Use JPG, PNG, WebP or GIF.'));
     return { data: await f.arrayBuffer(), type: f.type || 'application/octet-stream', name: f.name || 'file', size: f.size, w: 0, h: 0 };
   }
 
@@ -366,7 +373,7 @@
     var m = meta.m || '', node;
     if (/^image\//.test(m)) {
       node = document.createElement('a'); node.className = 'msg__e2e-img'; node.href = src; node.target = '_blank'; node.rel = 'noopener';
-      var img = document.createElement('img'); img.src = src; img.alt = meta.n || 'Photo'; if (meta.w) { img.width = meta.w; img.height = meta.h; }
+      var img = document.createElement('img'); img.src = src; img.alt = meta.n || T('Photo'); if (meta.w) { img.width = meta.w; img.height = meta.h; }
       node.appendChild(img);
     } else if (/^video\//.test(m)) {
       node = document.createElement('video'); node.className = 'msg__video'; node.controls = true; node.preload = 'metadata'; node.src = src;
@@ -374,7 +381,7 @@
       node = document.createElement('audio'); node.className = 'msg__audio'; node.controls = true; node.src = src;
     } else {
       node = document.createElement('a'); node.className = 'msg__file'; node.href = src; node.download = meta.n || 'file';
-      node.innerHTML = '<span class="msg__file-ico">📎</span><span class="msg__file-meta"><span class="msg__file-name"></span><span class="msg__file-size"></span></span>';
+      node.innerHTML = '<span class="msg__file-ico"><span class="lk lk--clip"></span></span><span class="msg__file-meta"><span class="msg__file-name"></span><span class="msg__file-size"></span></span>';
       node.querySelector('.msg__file-name').textContent = meta.n || 'file';
       node.querySelector('.msg__file-size').textContent = humanSize(+meta.s || 0);
     }
@@ -389,16 +396,16 @@
     for (var i = 0; i < urls.length; i++) {
       var slot = slots[i], meta = list[i];
       if (!slot) continue;
-      if (!meta) { slot.textContent = '🔒 Attachment can\'t be decrypted'; continue; }
-      slot.textContent = '🔒 Decrypting ' + (/^image\//.test(meta.m) ? 'photo' : /^video\//.test(meta.m) ? 'video' : 'file') + '…';
+      if (!meta) { slot.textContent = T('Attachment can\'t be decrypted'); continue; }
+      slot.textContent = /^image\//.test(meta.m) ? T('Decrypting photo…') : /^video\//.test(meta.m) ? T('Decrypting video…') : T('Decrypting file…');
       try { slot.replaceWith(attachmentNode(meta, await openAttachment(urls[i].u, meta))); }
-      catch (e) { slot.textContent = '🔒 Couldn\'t load this attachment'; }
+      catch (e) { slot.textContent = T('Couldn\'t load this attachment'); }
     }
   }
 
   /* ---------- decrypting what's on the page ---------- */
   function show(el, p) {
-    var text = p.t, label = text || (p.a.length ? (/^image\//.test((p.a[0] || {}).m) ? 'Photo' : 'Attachment') : '');
+    var text = p.t, label = text || (p.a.length ? (/^image\//.test((p.a[0] || {}).m) ? T('Photo') : T('Attachment')) : '');
     el.setAttribute('data-e2e-done', '1');
     if (el.hasAttribute('data-e2e-short')) { el.textContent = short(label, 90); return; }
     el.innerHTML = richText(text);
@@ -416,16 +423,16 @@
     el.setAttribute('data-e2e-done', 'fail');
     el.hidden = false;
     if (reason === 'locked') {
-      el.innerHTML = '<span class="e2e-pending">🔒 <button type="button" class="e2e-link" data-e2e-unlock>Unlock to read</button></span>';
+      el.innerHTML = '<span class="e2e-pending"><button type="button" class="e2e-link" data-e2e-unlock>' + T('Unlock to read') + '</button></span>';
     } else if (reason === 'notforyou') {
-      el.innerHTML = '<span class="e2e-pending">🔒 Sent before you could read this chat</span>';
+      el.innerHTML = '<span class="e2e-pending">' + T('Sent before you could read this chat') + '</span>';
     } else if (server && server.has_backup && !el.hasAttribute('data-e2e-short')) {
-      el.innerHTML = '<span class="e2e-pending">🔒 Can\'t be decrypted on this device · <button type="button" class="e2e-link" data-e2e-restore>Restore from backup</button></span>';
+      el.innerHTML = '<span class="e2e-pending">' + T('Can\'t be decrypted on this device ·') + ' ' + '<button type="button" class="e2e-link" data-e2e-restore>' + T('Restore from backup') + '</button></span>';
     } else {
-      el.innerHTML = '<span class="e2e-pending">🔒 Can\'t be decrypted on this device</span>';
+      el.innerHTML = '<span class="e2e-pending">' + T('Can\'t be decrypted on this device') + '</span>';
     }
     var msg = el.closest('.msg'), box = msg && msg.querySelector('[data-e2e-att]:not([data-done])');
-    if (box && !el.hasAttribute('data-e2e-short')) box.querySelectorAll('.msg__e2e-loading').forEach(function (s) { s.textContent = '🔒 Encrypted attachment'; });
+    if (box && !el.hasAttribute('data-e2e-short')) box.querySelectorAll('.msg__e2e-loading').forEach(function (s) { s.textContent = T('Encrypted attachment'); });
   }
 
   var busy = false, again = false;
@@ -480,15 +487,13 @@
   function linkDialog() {
     var hasBackup = !!(server && server.has_backup);
     var p = dialog(
-      '<h3 class="modal-title">Unlock your messages</h3>' +
-      '<p class="modal-sub">Your chats are end-to-end encrypted, and this browser doesn\'t have your key. ' +
-      'This happens after clearing your browser data or signing in on a new browser or device.</p>' +
+      '<h3 class="modal-title">' + T('Unlock your messages') + '</h3>' +
+      '<p class="modal-sub">' + T('Your chats are end-to-end encrypted, and this browser doesn\'t have your key. This happens after clearing your browser data or signing in on a new browser or device.') + '</p>' +
       '<div class="modal-actions modal-actions--stack">' +
-      (hasBackup ? '<button class="btn btn--primary btn--block" type="button" data-pin>Enter my backup PIN</button>' : '') +
-      '<button class="btn ' + (hasBackup ? 'btn--ghost' : 'btn--primary') + ' btn--block" type="button" data-fresh>Start fresh on this browser</button>' +
-      '<button class="btn btn--ghost btn--block e2e-forgot" type="button" data-later>Not now</button></div>' +
-      (hasBackup ? '' : '<p class="field__hint">You haven\'t set a backup PIN, so earlier encrypted messages can\'t be restored here. ' +
-        'Start fresh to keep chatting: new messages work right away.</p>'));
+      (hasBackup ? '<button class="btn btn--primary btn--block" type="button" data-pin>' + T('Enter my backup PIN') + '</button>' : '') +
+      '<button class="btn ' + (hasBackup ? 'btn--ghost' : 'btn--primary') + ' btn--block" type="button" data-fresh>' + T('Start fresh on this browser') + '</button>' +
+      '<button class="btn btn--ghost btn--block e2e-forgot" type="button" data-later>' + T('Not now') + '</button></div>' +
+      (hasBackup ? '' : '<p class="field__hint">' + T('You haven\'t set a backup PIN, so earlier encrypted messages can\'t be restored here. Start fresh to keep chatting: new messages work right away.') + '</p>'));
     var pin = p.querySelector('[data-pin]'); if (pin) pin.addEventListener('click', restoreDialog);
     p.querySelector('[data-fresh]').addEventListener('click', freshDialog);
     p.querySelector('[data-later]').addEventListener('click', closeDialog);
@@ -496,45 +501,43 @@
 
   function restoreDialog() {
     var p = dialog(
-      '<h3 class="modal-title">Restore from backup</h3>' +
-      '<p class="modal-sub">Enter a backup PIN you\'ve set before. If you\'ve used more than one, try each: every one restores the messages it protected.</p>' +
+      '<h3 class="modal-title">' + T('Restore from backup') + '</h3>' +
+      '<p class="modal-sub">' + T('Enter a backup PIN you\'ve set before. If you\'ve used more than one, try each: every one restores the messages it protected.') + '</p>' +
       '<form class="e2e-form" novalidate>' +
-      '<label class="field"><span class="field__label">Backup PIN</span><input type="password" name="pin" autocomplete="current-password" required></label>' +
+      '<label class="field"><span class="field__label">' + T('Backup PIN') + '</span><input type="password" name="pin" autocomplete="current-password" required></label>' +
       '<p class="e2e-error" data-err hidden></p>' +
       '<div class="modal-actions modal-actions--stack">' +
-      '<button class="btn btn--primary btn--block" type="submit">Restore</button>' +
-      '<button class="btn btn--ghost btn--block" type="button" data-back>Back</button></div></form>');
+      '<button class="btn btn--primary btn--block" type="submit">' + T('Restore') + '</button>' +
+      '<button class="btn btn--ghost btn--block" type="button" data-back>' + T('Back') + '</button></div></form>');
     var form = p.querySelector('form'), err = p.querySelector('[data-err]');
     p.querySelector('[data-back]').addEventListener('click', function () { if (status() === 'locked') linkDialog(); else closeDialog(); });
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
-      var btn = form.querySelector('[type=submit]'); err.hidden = true; busyBtn(btn, true, 'Restoring…');
+      var btn = form.querySelector('[type=submit]'); err.hidden = true; busyBtn(btn, true, T('Restoring…'));
       try { await restoreBackup(form.pin.value); done(); renderSettings(); }
-      catch (ex) { err.textContent = ex.message || 'Something went wrong.'; err.hidden = false; busyBtn(btn, false, 'Restore'); }
+      catch (ex) { err.textContent = ex.message || T('Something went wrong.'); err.hidden = false; busyBtn(btn, false, T('Restore')); }
     });
   }
 
   function freshDialog() {
     var p = dialog(
-      '<h3 class="modal-title">Start fresh on this browser?</h3>' +
+      '<h3 class="modal-title">' + T('Start fresh on this browser?') + '</h3>' +
       ((server && server.has_backup)
-        ? '<p class="modal-sub">You have a backup PIN. Use it instead to keep all your earlier messages. ' +
-          'If you start fresh without it, your earlier encrypted messages <strong>won\'t be readable on this device</strong>.</p>'
-        : '<p class="modal-sub"><strong>You\'ll permanently lose access to your earlier encrypted messages on this device.</strong> ' +
-          'This can\'t be undone, not even by EMChat.</p>') +
-      '<p class="field__hint">New messages will work here right away. The people you chat with keep their copy of the conversation.</p>' +
+        ? '<p class="modal-sub">' + T('You have a backup PIN. Use it instead to keep all your earlier messages. If you start fresh without it, your earlier encrypted messages <strong>won\'t be readable on this device</strong>.') + '</p>'
+        : '<p class="modal-sub">' + T('<strong>You\'ll permanently lose access to your earlier encrypted messages on this device.</strong> This can\'t be undone, not even by EMChat.') + '</p>') +
+      '<p class="field__hint">' + T('New messages will work here right away. The people you chat with keep their copy of the conversation.') + '</p>' +
       '<p class="e2e-error" data-err hidden></p>' +
       '<div class="modal-actions modal-actions--stack">' +
-      ((server && server.has_backup) ? '<button class="btn btn--primary btn--block" type="button" data-pin>Use my backup PIN</button>' : '') +
-      '<button class="btn btn--danger btn--block" type="button" data-go>Start fresh anyway</button>' +
-      '<button class="btn btn--ghost btn--block" type="button" data-back>Back</button></div>');
+      ((server && server.has_backup) ? '<button class="btn btn--primary btn--block" type="button" data-pin>' + T('Use my backup PIN') + '</button>' : '') +
+      '<button class="btn btn--danger btn--block" type="button" data-go>' + T('Start fresh anyway') + '</button>' +
+      '<button class="btn btn--ghost btn--block" type="button" data-back>' + T('Back') + '</button></div>');
     var err = p.querySelector('[data-err]');
     p.querySelector('[data-back]').addEventListener('click', linkDialog);
     var usePin = p.querySelector('[data-pin]'); if (usePin) usePin.addEventListener('click', restoreDialog);
     p.querySelector('[data-go]').addEventListener('click', async function (e) {
-      busyBtn(e.target, true, 'Setting up…');
+      busyBtn(e.target, true, T('Setting up…'));
       try { await createKeys(); done(); renderSettings(); }
-      catch (ex) { err.textContent = ex.message || 'Something went wrong.'; err.hidden = false; busyBtn(e.target, false, 'Start fresh anyway'); }
+      catch (ex) { err.textContent = ex.message || T('Something went wrong.'); err.hidden = false; busyBtn(e.target, false, T('Start fresh anyway')); }
     });
   }
 
@@ -542,39 +545,36 @@
   function backupDialog(reminder) {
     var p = dialog(
       (reminder && isStale()
-        ? '<h3 class="modal-title">Update your backup</h3>' +
-          '<p class="modal-sub">You have a new encryption key on this browser, so your newest messages aren\'t in your backup yet. ' +
-          'Enter a PIN to update it. You can reuse your current PIN.</p>'
+        ? '<h3 class="modal-title">' + T('Update your backup') + '</h3>' +
+          '<p class="modal-sub">' + T('You have a new encryption key on this browser, so your newest messages aren\'t in your backup yet. Enter a PIN to update it. You can reuse your current PIN.') + '</p>'
         : reminder
-        ? '<h3 class="modal-title">Keep your messages safe</h3>' +
-          '<p class="modal-sub">Your chats are end-to-end encrypted, so only your devices can read them. Set a backup PIN so you can ' +
-          'restore them if you clear your browser or switch devices. We can\'t see or recover your PIN.</p>'
+        ? '<h3 class="modal-title">' + T('Keep your messages safe') + '</h3>' +
+          '<p class="modal-sub">' + T('Your chats are end-to-end encrypted, so only your devices can read them. Set a backup PIN so you can restore them if you clear your browser or switch devices. We can\'t see or recover your PIN.') + '</p>'
         : isStale()
-        ? '<h3 class="modal-title">Update your backup</h3>' +
-          '<p class="modal-sub">Add your newest key to your backup. You can reuse your current PIN.</p>'
-        : '<h3 class="modal-title">Encrypted backup</h3>' +
-          '<p class="modal-sub">A backup PIN lets you restore your encrypted messages if you clear your browser or lose access to all your devices. ' +
-          'We can\'t see or recover your PIN.</p>') +
+        ? '<h3 class="modal-title">' + T('Update your backup') + '</h3>' +
+          '<p class="modal-sub">' + T('Add your newest key to your backup. You can reuse your current PIN.') + '</p>'
+        : '<h3 class="modal-title">' + T('Encrypted backup') + '</h3>' +
+          '<p class="modal-sub">' + T('A backup PIN lets you restore your encrypted messages if you clear your browser or lose access to all your devices. We can\'t see or recover your PIN.') + '</p>') +
       '<form class="e2e-form" novalidate>' +
-      '<label class="field"><span class="field__label">Backup PIN</span><input type="password" name="pin" autocomplete="new-password" required></label>' +
-      '<label class="field"><span class="field__label">Repeat PIN</span><input type="password" name="pin2" autocomplete="new-password" required></label>' +
-      '<p class="field__hint">At least ' + MIN_PIN + ' characters. A longer PIN with letters is safer.</p>' +
+      '<label class="field"><span class="field__label">' + T('Backup PIN') + '</span><input type="password" name="pin" autocomplete="new-password" required></label>' +
+      '<label class="field"><span class="field__label">' + T('Repeat PIN') + '</span><input type="password" name="pin2" autocomplete="new-password" required></label>' +
+      '<p class="field__hint">' + T('At least {0} characters. A longer PIN with letters is safer.', [MIN_PIN]) + '</p>' +
       '<p class="e2e-error" data-err hidden></p>' +
       '<div class="modal-actions modal-actions--stack">' +
-      '<button class="btn btn--primary btn--block" type="submit">Set up backup</button>' +
-      '<button class="btn btn--ghost btn--block" type="button" data-later>' + (reminder ? 'Later' : 'Cancel') + '</button></div></form>');
+      '<button class="btn btn--primary btn--block" type="submit">' + T('Set up backup') + '</button>' +
+      '<button class="btn btn--ghost btn--block" type="button" data-later>' + (reminder ? T('Later') : T('Cancel')) + '</button></div></form>');
     var form = p.querySelector('form'), err = p.querySelector('[data-err]');
     p.querySelector('[data-later]').addEventListener('click', function () { if (reminder) snoozeReminder(); closeDialog(); });
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
       var pin = form.pin.value, btn = form.querySelector('[type=submit]'); err.hidden = true;
-      if (pin.length < MIN_PIN) { err.textContent = 'Use at least ' + MIN_PIN + ' characters.'; err.hidden = false; return; }
-      if (pin !== form.pin2.value) { err.textContent = 'The two PINs don\'t match.'; err.hidden = false; return; }
-      busyBtn(btn, true, 'Saving…');
+      if (pin.length < MIN_PIN) { err.textContent = T('Use at least {0} characters.', [MIN_PIN]); err.hidden = false; return; }
+      if (pin !== form.pin2.value) { err.textContent = T('The two PINs don\'t match.'); err.hidden = false; return; }
+      busyBtn(btn, true, T('Saving…'));
       try { await saveBackup(pin); done(); renderSettings(); }
       catch (ex) {
-        err.textContent = ex.message === 'export' ? 'This device can\'t create a backup. Try from another device.' : (ex.message || 'Something went wrong.');
-        err.hidden = false; busyBtn(btn, false, 'Set up backup');
+        err.textContent = ex.message === 'export' ? T('This device can\'t create a backup. Try from another device.') : (ex.message || T('Something went wrong.'));
+        err.hidden = false; busyBtn(btn, false, T('Set up backup'));
       }
     });
   }
@@ -589,7 +589,7 @@
   var panel = document.querySelector('[data-conversation][data-e2e-chat="1"]');
   function namesOf(list) {
     var n = list.map(function (m) { return '@' + esc(m.username); });
-    return n.length > 3 ? n.slice(0, 3).join(', ') + ' and ' + (n.length - 3) + ' more' : n.join(', ');
+    return n.length > 3 ? T('{0} and {1} more', [n.slice(0, 3).join(', '), n.length - 3]) : n.join(', ');
   }
   async function refreshStatus() {
     if (!panel) return;
@@ -598,15 +598,15 @@
     await ready;
     var st = status(), html = '';
     if (st === 'locked') {
-      html = '🔒 Your encrypted messages are locked on this browser. <button type="button" class="e2e-link" data-e2e-unlock>Unlock</button>';
+      html = '<span class="lk"></span>' + T('Your encrypted messages are locked on this browser.') + ' ' + '<button type="button" class="e2e-link" data-e2e-unlock>' + T('Unlock') + '</button>';
     } else if (st === 'ready') {
       var mem;
       try { mem = await members(+panel.getAttribute('data-conversation')); } catch (e) { return; }
       var missing = missingKeys(mem);
       html = !missing.length
-        ? '🔒 Messages, photos and files are end-to-end encrypted.'
-        : '🔓 Not encrypted yet: ' + namesOf(missing) + (missing.length === 1 ? ' needs' : ' need') + ' to open EMChat once to turn it on.';
-      if (!missing.length && server && (!server.has_backup || isStale())) html += ' <button type="button" class="e2e-link" data-e2e-backup>' + (isStale() ? 'Update backup' : 'Set up backup') + '</button>';
+        ? '<span class="lk"></span>' + T('Messages, photos and files are end-to-end encrypted.')
+        : '<span class="lk lk--open"></span>' + (missing.length === 1 ? T('Not encrypted yet: {0} needs to open EMChat once to turn it on.', [namesOf(missing)]) : T('Not encrypted yet: {0} need to open EMChat once to turn it on.', [namesOf(missing)]));
+      if (!missing.length && server && (!server.has_backup || isStale())) html += ' <button type="button" class="e2e-link" data-e2e-backup>' + (isStale() ? T('Update backup') : T('Set up backup')) + '</button>';
     }
     line.innerHTML = html; line.hidden = !html;
   }
@@ -635,14 +635,14 @@
       if (!text.trim() && !files.length) return fd;
       var st = status();
       if (st === 'locked') { linkDialog(); return null; }
-      if (st !== 'ready') { statusError(form, 'Couldn\'t set up encryption. Check your connection and try again.'); return null; }
+      if (st !== 'ready') { statusError(form, T('Couldn\'t set up encryption. Check your connection and try again.')); return null; }
       var cid = +pnl.getAttribute('data-conversation');
       var recips = await recipientKeys(cid);        // always current: people may have just joined or reset their key
       if (!recips) return fd;                         // someone hasn't opened EMChat since encryption started
-      if (text.length > MAX_LEN) { statusError(form, 'Messages can be up to ' + MAX_LEN + ' characters.'); return null; }
+      if (text.length > MAX_LEN) { statusError(form, T('Messages can be up to {0} characters.', [MAX_LEN])); return null; }
       var a = [], blobs = [];
       for (var i = 0; i < files.length; i++) {
-        if (files[i].size > MAX_FILE) { statusError(form, '"' + files[i].name + '" is larger than 40 MB.'); return null; }
+        if (files[i].size > MAX_FILE) { statusError(form, T('{0} is larger than 40 MB.', ['"' + files[i].name + '"'])); return null; }
         var f = await prepareFile(files[i]);
         var k = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12));
         var fk = await subtle.importKey('raw', k, 'AES-GCM', false, ['encrypt']);
@@ -667,15 +667,15 @@
     try {
       await ready;
       if (status() !== 'ready') { linkDialog(); return null; }
-      if (!m || !old) { alert('This message can\'t be edited on this device.'); return null; }
+      if (!m || !old) { alert(T('This message can\'t be edited on this device.')); return null; }
       var recips = await recipientKeys(+m[1]);
-      if (!recips) { alert('This message can\'t be edited right now.'); return null; }
+      if (!recips) { alert(T('This message can\'t be edited right now.')); return null; }
       var text = String(fd.get('body') || '');
-      if (text.length > MAX_LEN) { alert('Messages can be up to ' + MAX_LEN + ' characters.'); return null; }
+      if (text.length > MAX_LEN) { alert(T('Messages can be up to {0} characters.', [MAX_LEN])); return null; }
       fd.set('body', await encryptV2(+m[1], { v: 2, t: text, a: old.a }, recips));   // attachments stay as they were
       return fd;
     } catch (e) {
-      alert('Couldn\'t encrypt this message. Refresh the page and try again.');
+      alert(T('Couldn\'t encrypt this message. Refresh the page and try again.'));
       return null;
     }
   }
@@ -699,46 +699,45 @@
 
   function changePinDialog() {
     var p = dialog(
-      '<h3 class="modal-title">Change backup PIN</h3>' +
-      '<p class="modal-sub">Enter your current PIN, then choose a new one. Your old PIN will stop working.</p>' +
+      '<h3 class="modal-title">' + T('Change backup PIN') + '</h3>' +
+      '<p class="modal-sub">' + T('Enter your current PIN, then choose a new one. Your old PIN will stop working.') + '</p>' +
       '<form class="e2e-form" novalidate>' +
-      '<label class="field"><span class="field__label">Current PIN</span><input type="password" name="cur" autocomplete="current-password" required></label>' +
-      '<label class="field"><span class="field__label">New PIN</span><input type="password" name="pin" autocomplete="new-password" required></label>' +
-      '<label class="field"><span class="field__label">Repeat new PIN</span><input type="password" name="pin2" autocomplete="new-password" required></label>' +
-      '<p class="field__hint">At least ' + MIN_PIN + ' characters. A longer PIN with letters is safer.</p>' +
+      '<label class="field"><span class="field__label">' + T('Current PIN') + '</span><input type="password" name="cur" autocomplete="current-password" required></label>' +
+      '<label class="field"><span class="field__label">' + T('New PIN') + '</span><input type="password" name="pin" autocomplete="new-password" required></label>' +
+      '<label class="field"><span class="field__label">' + T('Repeat new PIN') + '</span><input type="password" name="pin2" autocomplete="new-password" required></label>' +
+      '<p class="field__hint">' + T('At least {0} characters. A longer PIN with letters is safer.', [MIN_PIN]) + '</p>' +
       '<p class="e2e-error" data-err hidden></p>' +
       '<div class="modal-actions modal-actions--stack">' +
-      '<button class="btn btn--primary btn--block" type="submit">Change PIN</button>' +
-      '<button class="btn btn--ghost btn--block" type="button" data-x>Cancel</button>' +
-      '<button class="btn btn--ghost btn--block e2e-forgot" type="button" data-forgot>Forgot your current PIN?</button></div></form>');
+      '<button class="btn btn--primary btn--block" type="submit">' + T('Change PIN') + '</button>' +
+      '<button class="btn btn--ghost btn--block" type="button" data-x>' + T('Cancel') + '</button>' +
+      '<button class="btn btn--ghost btn--block e2e-forgot" type="button" data-forgot>' + T('Forgot your current PIN?') + '</button></div></form>');
     var form = p.querySelector('form'), err = p.querySelector('[data-err]');
     p.querySelector('[data-x]').addEventListener('click', closeDialog);
     p.querySelector('[data-forgot]').addEventListener('click', forgotPinDialog);
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
       var pin = form.pin.value, btn = form.querySelector('[type=submit]'); err.hidden = true;
-      if (pin.length < MIN_PIN) { err.textContent = 'Use at least ' + MIN_PIN + ' characters.'; err.hidden = false; return; }
-      if (pin !== form.pin2.value) { err.textContent = 'The two new PINs don\'t match.'; err.hidden = false; return; }
-      busyBtn(btn, true, 'Changing…');
+      if (pin.length < MIN_PIN) { err.textContent = T('Use at least {0} characters.', [MIN_PIN]); err.hidden = false; return; }
+      if (pin !== form.pin2.value) { err.textContent = T('The two new PINs don\'t match.'); err.hidden = false; return; }
+      busyBtn(btn, true, T('Changing…'));
       try {
         await restoreBackup(form.cur.value);      // proves the current PIN, and gathers every key it protects
         await saveBackup(pin, true);              // one new backup with all keys; older backups removed
         done(); renderSettings();
       } catch (ex) {
-        err.textContent = ex.message === 'export' ? 'This browser can\'t create a backup.' : (ex.message || 'Something went wrong.');
-        err.hidden = false; busyBtn(btn, false, 'Change PIN');
+        err.textContent = ex.message === 'export' ? T('This browser can\'t create a backup.') : (ex.message || T('Something went wrong.'));
+        err.hidden = false; busyBtn(btn, false, T('Change PIN'));
       }
     });
   }
 
   function forgotPinDialog() {
     var p = dialog(
-      '<h3 class="modal-title">Forgot your PIN?</h3>' +
-      '<p class="modal-sub">We can\'t recover it. You can make a new backup with a new PIN: it protects the messages this browser can read now. ' +
-      'Your older backup is kept, so if you remember the old PIN later it will still restore older messages.</p>' +
+      '<h3 class="modal-title">' + T('Forgot your PIN?') + '</h3>' +
+      '<p class="modal-sub">' + T('We can\'t recover it. You can make a new backup with a new PIN: it protects the messages this browser can read now. Your older backup is kept, so if you remember the old PIN later it will still restore older messages.') + '</p>' +
       '<div class="modal-actions modal-actions--stack">' +
-      '<button class="btn btn--primary btn--block" type="button" data-new>Make a new backup</button>' +
-      '<button class="btn btn--ghost btn--block" type="button" data-x>Cancel</button></div>');
+      '<button class="btn btn--primary btn--block" type="button" data-new>' + T('Make a new backup') + '</button>' +
+      '<button class="btn btn--ghost btn--block" type="button" data-x>' + T('Cancel') + '</button></div>');
     p.querySelector('[data-x]').addEventListener('click', closeDialog);
     p.querySelector('[data-new]').addEventListener('click', function () { backupDialog(false); });
   }
@@ -748,13 +747,13 @@
       '<p class="e2e-error" data-err hidden></p>' +
       '<div class="modal-actions modal-actions--stack">' +
       '<button class="btn ' + (danger ? 'btn--danger' : 'btn--primary') + ' btn--block" type="button" data-ok>' + okLabel + '</button>' +
-      '<button class="btn btn--ghost btn--block" type="button" data-x>Cancel</button></div>');
+      '<button class="btn btn--ghost btn--block" type="button" data-x>' + T('Cancel') + '</button></div>');
     var err = p.querySelector('[data-err]');
     p.querySelector('[data-x]').addEventListener('click', closeDialog);
     p.querySelector('[data-ok]').addEventListener('click', async function (e) {
-      busyBtn(e.target, true, 'Working…');
+      busyBtn(e.target, true, T('Working…'));
       try { await onOk(); closeDialog(); renderSettings(); refreshStatus(); }
-      catch (ex) { err.textContent = ex.message || 'Something went wrong.'; err.hidden = false; busyBtn(e.target, false, okLabel); }
+      catch (ex) { err.textContent = ex.message || T('Something went wrong.'); err.hidden = false; busyBtn(e.target, false, okLabel); }
     });
   }
 
@@ -762,40 +761,40 @@
     if (!settingsBox) return;
     await ready;
     var st = status(), b = server || {}, html = '';
-    var date = b.key && b.key.created_at ? new Date(b.key.created_at.replace(' ', 'T') + 'Z').toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
+    var date = b.key && b.key.created_at ? DAY(new Date(b.key.created_at.replace(' ', 'T') + 'Z'), { year: true }) : '';
 
-    html += '<section class="panel e2e-set"><h2 class="panel__title">This browser</h2>';
+    html += '<section class="panel e2e-set"><h2 class="panel__title">' + T('This browser') + '</h2>';
     if (st === 'ready') {
-      html += '<p>🔒 <strong>Encryption is on.</strong> This browser has your key and can read your encrypted messages.</p>';
-      if (b.key) html += '<p class="muted e2e-set__meta">Key fingerprint <code>' + esc(await fingerprint(b.key.public_key)) + '</code>' + (date ? ' · created ' + esc(date) : '') + '</p>';
+      html += '<p><span class="lk"></span>' + T('<strong>Encryption is on.</strong> This browser has your key and can read your encrypted messages.') + '</p>';
+      if (b.key) html += '<p class="muted e2e-set__meta">' + T('Key fingerprint <code>') + esc(await fingerprint(b.key.public_key)) + '</code>' + (date ? ' · ' + T('created {0}', [esc(date)]) : '') + '</p>';
     } else if (st === 'locked') {
-      html += '<p>🔒 <strong>Your messages are locked on this browser.</strong> Enter your backup PIN or start fresh.</p>' +
-        '<div class="e2e-set__actions"><button class="btn btn--primary btn--sm" type="button" data-e2e-unlock>Unlock</button></div>';
+      html += '<p><span class="lk"></span>' + T('<strong>Your messages are locked on this browser.</strong> Enter your backup PIN or start fresh.') + '</p>' +
+        '<div class="e2e-set__actions"><button class="btn btn--primary btn--sm" type="button" data-e2e-unlock>' + T('Unlock') + '</button></div>';
     } else {
-      html += '<p class="muted">Couldn\'t load your encryption status. Check your connection and refresh.</p>';
+      html += '<p class="muted">' + T('Couldn\'t load your encryption status. Check your connection and refresh.') + '</p>';
     }
     html += '</section>';
 
-    html += '<section class="panel e2e-set"><h2 class="panel__title">Backup PIN</h2>';
+    html += '<section class="panel e2e-set"><h2 class="panel__title">' + T('Backup PIN') + '</h2>';
     if (!b.has_backup) {
-      html += '<p class="muted">No backup yet. Without one, clearing your browser data or switching browsers means losing access to your earlier encrypted messages.</p>' +
-        (st === 'ready' ? '<div class="e2e-set__actions"><button class="btn btn--primary btn--sm" type="button" data-set="create">Set up backup PIN</button></div>' : '');
+      html += '<p class="muted">' + T('No backup yet. Without one, clearing your browser data or switching browsers means losing access to your earlier encrypted messages.') + '</p>' +
+        (st === 'ready' ? '<div class="e2e-set__actions"><button class="btn btn--primary btn--sm" type="button" data-set="create">' + T('Set up backup PIN') + '</button></div>' : '');
     } else {
-      html += '<p>✅ <strong>Your backup is on.</strong> Use your PIN to restore your messages after clearing your browser or on a new browser.</p>';
-      if (isStale()) html += '<p class="e2e-error">Your newest key isn\'t in your backup yet. Update it so recent messages are protected too.</p>';
+      html += '<p><span class="lk lk--ok"></span>' + T('<strong>Your backup is on.</strong> Use your PIN to restore your messages after clearing your browser or on a new browser.') + '</p>';
+      if (isStale()) html += '<p class="e2e-error">' + T('Your newest key isn\'t in your backup yet. Update it so recent messages are protected too.') + '</p>';
       html += '<div class="e2e-set__actions">' +
-        (st === 'ready' && isStale() ? '<button class="btn btn--primary btn--sm" type="button" data-set="create">Update backup</button>' : '') +
-        (st === 'ready' ? '<button class="btn btn--ghost btn--sm" type="button" data-set="change">Change PIN</button>' : '') +
-        '<button class="btn btn--ghost btn--sm" type="button" data-e2e-restore>Restore from backup</button>' +
-        '<button class="btn btn--ghost btn--sm e2e-danger" type="button" data-set="delete">Remove backup</button></div>';
+        (st === 'ready' && isStale() ? '<button class="btn btn--primary btn--sm" type="button" data-set="create">' + T('Update backup') + '</button>' : '') +
+        (st === 'ready' ? '<button class="btn btn--ghost btn--sm" type="button" data-set="change">' + T('Change PIN') + '</button>' : '') +
+        '<button class="btn btn--ghost btn--sm" type="button" data-e2e-restore>' + T('Restore from backup') + '</button>' +
+        (b.pin_required ? '' : '<button class="btn btn--ghost btn--sm e2e-danger" type="button" data-set="delete">' + T('Remove backup') + '</button>') + '</div>';
     }
     html += '</section>';
 
-    html += '<section class="panel e2e-set"><h2 class="panel__title">Manage your key</h2>' +
-      '<div class="e2e-set__row"><div><strong>Create a new key</strong><p class="muted">Switch to a new encryption key for new messages, for example if you think someone had access to this browser. This browser keeps the old key so your history stays readable here.</p></div>' +
-      '<button class="btn btn--ghost btn--sm e2e-danger" type="button" data-set="reset">New key</button></div>' +
-      (st === 'ready' ? '<div class="e2e-set__row"><div><strong>Remove key from this browser</strong><p class="muted">For shared or public computers. Your messages stay encrypted on EMChat. To read them here again you\'ll need your backup PIN.</p></div>' +
-        '<button class="btn btn--ghost btn--sm e2e-danger" type="button" data-set="forget">Remove</button></div>' : '') +
+    html += '<section class="panel e2e-set"><h2 class="panel__title">' + T('Manage your key') + '</h2>' +
+      '<div class="e2e-set__row"><div>' + T('<strong>Create a new key</strong>') + '<p class="muted">' + T('Switch to a new encryption key for new messages, for example if you think someone had access to this browser. This browser keeps the old key so your history stays readable here.') + '</p></div>' +
+      '<button class="btn btn--ghost btn--sm e2e-danger" type="button" data-set="reset">' + T('New key') + '</button></div>' +
+      (st === 'ready' ? '<div class="e2e-set__row"><div>' + T('<strong>Remove key from this browser</strong>') + '<p class="muted">' + T('For shared or public computers. Your messages stay encrypted on EMChat. To read them here again you\'ll need your backup PIN.') + '</p></div>' +
+        '<button class="btn btn--ghost btn--sm e2e-danger" type="button" data-set="forget">' + T('Remove') + '</button></div>' : '') +
       '</section>';
 
     settingsBox.innerHTML = html;
@@ -806,19 +805,54 @@
     var a = t.getAttribute('data-set');
     if (a === 'create') backupDialog(false);
     else if (a === 'change') changePinDialog();
-    else if (a === 'delete') confirmDialog('Remove your backup?',
-      'Your backup PIN will stop working. If you clear your browser data or switch browsers later, you won\'t be able to restore your earlier encrypted messages.',
-      'Remove backup', true, deleteBackups);
-    else if (a === 'reset') confirmDialog('Create a new key?',
-      'New messages will use the new key right away. This browser keeps your current key too, so your earlier messages stay readable here' +
-      ((server && server.has_backup) ? '. Update your backup afterwards so it includes the new key.' : '. You don\'t have a backup, so on any other browser they\'ll be lost.'),
-      'Create new key', true, createKeys);
-    else if (a === 'forget') confirmDialog('Remove your key from this browser?',
+    else if (a === 'delete') confirmDialog(T('Remove your backup?'),
+      T('Your backup PIN will stop working. If you clear your browser data or switch browsers later, you won\'t be able to restore your earlier encrypted messages.'),
+      T('Remove backup'), true, deleteBackups);
+    else if (a === 'reset') confirmDialog(T('Create a new key?'),
+      T('New messages will use the new key right away. This browser keeps your current key too, so your earlier messages stay readable here.') + ' ' +
+      ((server && server.has_backup) ? T('Update your backup afterwards so it includes the new key.') : T('You don\'t have a backup, so on any other browser they\'ll be lost.')),
+      T('Create new key'), true, createKeys);
+    else if (a === 'forget') confirmDialog(T('Remove your key from this browser?'),
       (server && server.has_backup)
-        ? 'Your encrypted messages will be locked on this browser until you enter your backup PIN.'
-        : '<strong>You don\'t have a backup.</strong> Your earlier encrypted messages will be unreadable on this browser for good. Set up a backup PIN first if you want to keep them.',
-      'Remove key', true, removeLocalKeys);
+        ? T('Your encrypted messages will be locked on this browser until you enter your backup PIN.')
+        : T('<strong>You don\'t have a backup.</strong> Your earlier encrypted messages will be unreadable on this browser for good. Set up a backup PIN first if you want to keep them.'),
+      T('Remove key'), true, removeLocalKeys);
   });
+
+  /* ---------- last step of signing up: choosing the PIN (app/views/auth/pin.php) ---------- */
+  if (step) (function () {
+    var one = step.querySelector('[data-pin]'), two = step.querySelector('[data-pin-again]'), eye = step.querySelector('[data-pin-show]');
+    var err = step.querySelector('[data-err]'), btn = step.querySelector('[type=submit]'), label = btn.textContent;
+    function say(text, field) { err.textContent = text; err.hidden = !text; if (field) field.focus(); }
+    btn.disabled = false;
+    eye.addEventListener('click', function () {
+      var on = one.type === 'password';
+      one.type = two.type = on ? 'text' : 'password';
+      eye.textContent = eye.getAttribute(on ? 'data-hide' : 'data-show');
+    });
+    [one, two].forEach(function (i) { i.addEventListener('input', function () { say(''); }); });
+    step.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (btn.disabled) return;
+      say('');
+      if (one.value.length < MIN_PIN) return say(T('Use at least {0} characters.', [MIN_PIN]), one);
+      if (one.value !== two.value) return say(T('The two PINs don\'t match.'), two);
+      busyBtn(btn, true, T('Saving…'));
+      try {
+        await ready;
+        await loadState();                                   // the first try may have had no connection
+        if (status() === 'offline') throw new Error(T('Couldn\'t set up encryption. Check your connection and try again.'));
+        if (!server.has_backup) {                            // otherwise it was finished in another window
+          if (status() !== 'ready') await createKeys();      // no key yet, or one from another browser that was never backed up
+          await saveBackup(one.value);
+        }
+        location.replace('/feed');
+      } catch (ex) {
+        say(ex.message === 'export' ? cantStore() : (ex.message || T('Something went wrong.')));
+        busyBtn(btn, false, label);
+      }
+    });
+  })();
 
   /* ---------- start ---------- */
   ready.then(function () {

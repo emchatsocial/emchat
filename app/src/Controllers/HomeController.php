@@ -15,9 +15,8 @@ final class HomeController extends Controller
         }
         $this->render('home', [
             'meta' => $this->meta([
-                'title'       => 'EMChat Media: A Private Social Network Without Ads',
-                'description' => 'Built independently in North Macedonia, EMChat Media skips ad trackers and '
-                    . 'behavioural profiling. Your feed only shows the people you actually follow.',
+                'title'       => t('EMChat Media: A Private Social Network Without Ads'),
+                'description' => t('Built independently in North Macedonia, EMChat Media skips ad trackers and behavioural profiling. Your feed only shows the people you actually follow.'),
                 'type'        => 'website',
                 'jsonld'      => $this->organizationJsonLd(),
             ]),
@@ -29,9 +28,8 @@ final class HomeController extends Controller
         $faqs = $this->faqs();
         $this->render('about', [
             'meta' => $this->meta([
-                'title'       => 'About EMChat Media: Built for Privacy, Not Profit',
-                'description' => 'EMChat Media is a social network built for privacy, founded in 2026 in North '
-                    . 'Macedonia by Egzon Mehmedi. Here is why it exists and how it works.',
+                'title'       => t('About EMChat Media: Built for Privacy, Not Profit'),
+                'description' => t('EMChat Media is a social network built for privacy, founded in 2026 in North Macedonia by Egzon Mehmedi. Here is why it exists and how it works.'),
                 'jsonld'      => $this->faqJsonLd($faqs),
             ]),
             'faqs' => $faqs,
@@ -42,37 +40,24 @@ final class HomeController extends Controller
     private function faqs(): array
     {
         return [
-            ['What is EMChat Media?',
-                'EMChat Media is a social network built for privacy, founded in 2026 in North Macedonia. It '
-                . 'offers a feed of posts from the people you follow, private messaging and group chats, and '
-                . 'profile pages, with no ad trackers or behavioural profiling.'],
-            ['Is EMChat Media free to use?',
-                'Yes, EMChat Media is free to use. There is no advertising business behind it, so no paid tier '
-                . 'is required for the core features.'],
-            ['Does EMChat Media sell or share my data?',
-                'No. EMChat Media has no advertising network or data broker relationships. Uploaded photos are '
-                . 'rebuilt on our server to strip EXIF and GPS metadata, and you can export or permanently delete '
-                . 'your data at any time.'],
-            ['How is EMChat Media different from Instagram, Facebook, or X?',
-                'Unlike platforms funded by advertising, EMChat Media has no ad trackers and no behavioural profiling. Your '
-                . 'feed is only posts from the people you follow, newest first, with nothing else mixed in and '
-                . 'nothing ranked to maximise how long you scroll. See our transparency page for the full details.'],
-            ['What does setting a post to "Public" actually do?',
-                'It makes the post visible to anyone who visits your profile, not just your followers. It is '
-                . 'never pushed into other people\'s home feeds and never listed on Explore, so the only way '
-                . 'someone sees it is by visiting your profile or opening a direct link to it. Choose "Followers" '
-                . 'instead if you\'d rather only the people who follow you see it at all.'],
-            ['Who founded EMChat Media?',
-                'EMChat Media was founded by Egzon Mehmedi and is built and run independently from North Macedonia.'],
-            ['Do I need a password to sign in to EMChat Media?',
-                'No. EMChat Media does not use passwords. You get a link by email that works once, so there is '
-                . 'no password to create, remember, or have breached.'],
-            ['Can I message people privately on EMChat Media?',
-                'Yes. EMChat Media supports direct messages and group chats with photos, video, and file '
-                . 'attachments, plus message requests so people you do not follow cannot land straight in your '
-                . 'inbox without your approval.'],
-            ['How do I contact EMChat Media?',
-                'Email egzon@emchat.social with questions, feedback, or press inquiries.'],
+            [t('What is EMChat Media?'),
+                t('EMChat Media is a social network built for privacy, founded in 2026 in North Macedonia. It offers a feed of posts from the people you follow, private messaging and group chats, and profile pages, with no ad trackers or behavioural profiling.')],
+            [t('Is EMChat Media free to use?'),
+                t('Yes, EMChat Media is free to use. There is no advertising business behind it, so no paid tier is required for the core features.')],
+            [t('Does EMChat Media sell or share my data?'),
+                t('No. EMChat Media has no advertising network or data broker relationships. Uploaded photos are rebuilt on our server to strip EXIF and GPS metadata, and you can export or permanently delete your data at any time.')],
+            [t('How is EMChat Media different from Instagram, Facebook, or X?'),
+                t('Unlike platforms funded by advertising, EMChat Media has no ad trackers and no behavioural profiling. Your feed is only posts from the people you follow, newest first, with nothing else mixed in and nothing ranked to maximise how long you scroll. See our transparency page for the full details.')],
+            [t('What does setting a post to "Public" actually do?'),
+                t('It makes the post visible to anyone who visits your profile, not just your followers. It is never pushed into other people\'s home feeds and never listed on Explore, so the only way someone sees it is by visiting your profile or opening a direct link to it. Choose "Followers" instead if you\'d rather only the people who follow you see it at all.')],
+            [t('Who founded EMChat Media?'),
+                t('EMChat Media was founded by Egzon Mehmedi and is built and run independently from North Macedonia.')],
+            [t('Do I need a password to sign in to EMChat Media?'),
+                t('No. EMChat Media does not use passwords. You get a link by email that works once, so there is no password to create, remember, or have breached.')],
+            [t('Can I message people privately on EMChat Media?'),
+                t('Yes. EMChat Media supports direct messages and group chats with photos, video, and file attachments, plus message requests so people you do not follow cannot land straight in your inbox without your approval.')],
+            [t('How do I contact EMChat Media?'),
+                t('Email egzon@emchat.social with questions, feedback, or press inquiries.')],
         ];
     }
 
@@ -94,6 +79,7 @@ final class HomeController extends Controller
     {
         $this->render('privacy-policy', [
             'meta' => $this->meta([
+                'english'     => true,
                 'title'       => 'Privacy Policy · ' . config('app_name'),
                 'description' => 'How EMChat Media collects, uses and protects personal information, and the choices available to you.',
             ]),
@@ -104,6 +90,7 @@ final class HomeController extends Controller
     {
         $this->render('terms', [
             'meta' => $this->meta([
+                'english'     => true,
                 'title'       => 'Terms of Service · ' . config('app_name'),
                 'description' => 'The terms that govern your use of EMChat Media, including your account, your content and acceptable use.',
             ]),
@@ -114,6 +101,7 @@ final class HomeController extends Controller
     {
         $this->render('transparency', [
             'meta' => $this->meta([
+                'english'     => true,
                 'title'       => 'Transparency: How EMChat Media Handles Your Data',
                 'description' => 'How EMChat Media handles your data, encrypts your messages end to end, how the feed works, and where to review the source code.',
                 'canonical'   => url('/transparency'),
@@ -121,61 +109,94 @@ final class HomeController extends Controller
         ], 'marketing');
     }
 
+    /** Topics offered on the contact form inside Settings. */
+    public const CONTACT_TOPICS = [
+        'question' => 'A question',
+        'problem'  => 'Something\'s broken',
+        'safety'   => 'Safety or abuse',
+        'idea'     => 'An idea',
+    ];
+
     public function contact(): void
     {
         $viewer = current_user();
+        if ($viewer) {
+            redirect('/settings/contact');
+        }
         $this->render('contact', [
             'meta' => $this->meta([
-                'title'       => 'Contact EMChat Media',
-                'description' => 'Questions, feedback, or press inquiries? Send EMChat Media a message, or email '
-                    . 'egzon@emchat.social directly.',
+                'title'       => t('Contact EMChat Media'),
+                'description' => t('Questions, feedback, or press inquiries? Send EMChat Media a message, or email egzon@emchat.social directly.'),
                 'canonical'   => url('/contact'),
             ]),
         ], $viewer ? 'app' : 'marketing');
     }
 
+    public function download(): void
+    {
+        $this->render('download', [
+            'meta' => $this->meta([
+                'title'       => t('Get EMChat on Android, iPhone, Windows and Mac'),
+                'description' => t('Get EMChat on your phone or computer, or open it in your browser without installing anything.'),
+                'canonical'   => url('/download'),
+            ]),
+        ], 'marketing');
+    }
+
+    /** The language buttons in the footer, on the sign-in page and in Settings. */
+    public function setLanguage(): void
+    {
+        $this->verifyCsrf();
+        \App\Lang::choose((string) Request::input('lang', ''));
+        redirect(safe_path((string) Request::input('back', '/'), '/'));
+    }
+
     public function sendContact(): void
     {
         $this->verifyCsrf();
+        $back = current_user() ? '/settings/contact' : '/contact';
         $email = mb_strtolower(trim((string) Request::input('email', '')));
         $message = trim((string) Request::input('message', ''));
 
         if (Request::input('website_url', '') !== '') {
-            redirect('/contact');
+            redirect($back);
         }
         $_SESSION['_old']['email'] = $email;
         $_SESSION['_old']['message'] = $message;
+        $topicKey = (string) Request::input('topic', '');
+        $_SESSION['_old']['topic'] = $topicKey;
+        $topic = self::CONTACT_TOPICS[$topicKey] ?? '';
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            flash('Enter a valid email address.');
-            redirect('/contact');
+            flash(t('Enter a valid email address.'), 'error');
+            redirect($back);
         }
         if ($message === '' || mb_strlen($message) > 4000) {
-            flash('Write a message (up to 4000 characters).');
-            redirect('/contact');
+            flash(t('Write a message (up to 4000 characters).'), 'error');
+            redirect($back);
         }
-        if (!App::limiter()->attempt('contact_ip:' . \App\Security::clientIp(), 5, 3600)) {
-            flash('You have sent too many messages. Please wait a while before trying again.', 'error');
-            redirect('/contact');
+        if (!App::limiter()->attempt('contact_ip:' . \App\Security::visitorCode(), 5, 3600)) {
+            flash(t('You have sent too many messages. Please wait a while before trying again.'), 'error');
+            redirect($back);
         }
-        if (!\App\Security::pictureOk('contact') || !\App\Security::turnstileOk()) {
-            flash('Please tap the right picture and try again.', 'error');
-            redirect('/contact');
+        if (!\App\Security::turnstileOk()) {
+            flash(t('Please complete the security check and try again.'), 'error');
+            redirect($back);
         }
         unset($_SESSION['_old']);
         if (!App::limiter()->attempt('contact:' . $email, 5, 600)) {
-            flash('You have sent too many messages. Please wait a while before trying again.', 'error');
-            redirect('/contact');
+            flash(t('You have sent too many messages. Please wait a while before trying again.'), 'error');
+            redirect($back);
         }
 
         $html = '<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;color:#1a1a2e">'
             . '<h2 style="margin:0 0 8px">New contact message</h2>'
-            . '<p style="color:#555">From: ' . e($email) . '</p>'
+            . '<p style="color:#555">From: ' . e($email) . ($topic !== '' ? '<br>Topic: ' . e($topic) : '') . '</p>'
             . '<p style="white-space:pre-wrap">' . e($message) . '</p></div>';
-        $text = "From: {$email}\n\n{$message}";
+        $text = "From: {$email}\n" . ($topic !== '' ? "Topic: {$topic}\n" : '') . "\n{$message}";
         App::mailer()->send('egzon@emchat.social', 'New EMChat contact message', $html, $text);
 
-        flash('Thanks, your message has been sent.', 'success');
-        redirect('/contact');
+        flash(t('Thanks, your message has been sent.'), 'success');
+        redirect($back);
     }
 
     public function updates(): void
@@ -186,6 +207,7 @@ final class HomeController extends Controller
         }, $this->updateEntries());
         $this->render('updates', [
             'meta' => $this->meta([
+                'english'     => true,
                 'title'       => 'EMChat Media Updates: News and New Features',
                 'description' => 'News, feature releases, and milestones from EMChat Media, newest first.',
                 'canonical'   => url('/updates'),
@@ -205,6 +227,27 @@ final class HomeController extends Controller
     private function updateEntries(): array
     {
         return [
+            ['date' => '2026-12-29', 'headline' => 'New accounts are set up with a PIN',
+                'body' => 'Signing up now ends with choosing a PIN. It locks a backup of your encryption key, so you can open '
+                    . 'your earlier messages on a new phone or in another browser. The PIN never leaves your device, which also '
+                    . 'means we can\'t reset it. Already a member? Nothing changes for you, and you can set a PIN at any time '
+                    . 'in Settings > Encryption.'],
+            ['date' => '2026-12-27', 'headline' => 'A new design for EMChat Media',
+                'body' => 'EMChat Media has been redesigned on phones, tablets and computers. The homepage, menus, feed, '
+                    . 'profiles, messages and notifications all have a new look. Your account, posts and messages are '
+                    . 'unchanged.'],
+            ['date' => '2026-12-27', 'headline' => 'Now in German, Italian, Macedonian and Albanian',
+                'body' => 'EMChat Media now follows the language of your device and is available in English, German, '
+                    . 'Italian, Macedonian and Albanian. To choose a language yourself, use the language buttons at the '
+                    . 'bottom of our public pages, or go to Settings > Appearance. This page, the blog, the Transparency '
+                    . 'page and our legal pages are still in English. Posts and messages are shown exactly as they were '
+                    . 'written.'],
+            ['date' => '2026-12-27', 'headline' => 'Settings, all in one place',
+                'body' => 'Settings now opens as a single menu for your profile, privacy, encryption and account. It also has '
+                    . 'an Appearance page for theme and text size, and a contact form.'],
+            ['date' => '2026-12-27', 'headline' => 'Large photos can be posted again',
+                'body' => 'Posting a very large photo from a phone could fail with the message "Could not post". Photos are '
+                    . 'now resized on your device before they are uploaded, which fixes this.'],
             ['date' => '2026-11-19', 'headline' => 'A cookie choice on our public pages',
                 'body' => 'We\'ve started advertising EMChat Media on Google. To see whether those ads work, our public '
                     . 'pages (such as the homepage, Explore and sign-up) now ask whether we may use Google Ads cookies. '
@@ -268,10 +311,13 @@ final class HomeController extends Controller
                 'body' => 'Sign-in links and account emails were sometimes landing in spam because of a mail '
                     . 'server misconfiguration. We fixed DKIM signing and corrected our mail routing so delivery '
                     . 'is reliable going forward.'],
-            ['date' => '2026-09-18', 'headline' => 'We stopped collecting IP addresses',
-                'body' => 'EMChat no longer stores your IP address anywhere, not even for spam prevention or '
-                    . 'sign-in rate limiting. Those protections now work without ever touching it, and we purged '
-                    . 'any IP data collected before this change.'],
+            ['date' => '2026-09-18', 'headline' => 'We stopped storing IP addresses',
+                'body' => 'We do not save your IP address in our database. To stop repeated sign-in requests and contact '
+                    . 'form spam, we keep a scrambled code in its place, made with a secret key that is replaced every '
+                    . 'day. Once that key is gone, the code cannot be turned back into an address, and expired codes are '
+                    . 'deleted automatically. Cloudflare, which protects the site, and Google Analytics also process IP '
+                    . 'addresses to provide their services. Updated December 2026: an earlier version of this post said '
+                    . 'that we did not use IP addresses at all, which was no longer accurate.'],
             ['date' => '2026-09-17', 'headline' => 'Faster on mobile',
                 'body' => 'We found our app icons were being fetched at full size on every page load, which was '
                     . 'hurting mobile performance. They are now properly compressed with no visible quality loss.'],

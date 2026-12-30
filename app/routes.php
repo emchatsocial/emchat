@@ -19,6 +19,12 @@ use App\Controllers\SitemapController;
 
 /** @var Router $router */
 
+// Until a new member has chosen a PIN, only that step opens, plus signing out, their own data, our contact form and the public pages.
+E2EController::holdForPin([
+    '/welcome/pin', '/x/e2e/', '/logout', '/auth/callback', '/language', '/settings/account', '/settings/account/', '/settings/contact',
+    '/about', '/privacy', '/terms', '/transparency', '/updates', '/contact', '/download', '/blog', '/blog/', '/sitemap.xml', '/robots.txt',
+]);
+
 $router->get('/', fn () => (new HomeController())->index());
 $router->get('/about', fn () => (new HomeController())->about());
 $router->get('/privacy', fn () => (new HomeController())->privacyPolicy());
@@ -26,8 +32,10 @@ $router->get('/terms', fn () => (new HomeController())->terms());
 $router->get('/transparency', fn () => (new HomeController())->transparency());
 $router->get('/updates', fn () => (new HomeController())->updates());
 $router->get('/contact', fn () => (new HomeController())->contact());
+$router->get('/download', fn () => (new HomeController())->download());
 $router->get('/blog', fn () => (new BlogController())->index());
 $router->get('/blog/{slug:[a-z0-9-]+}', fn ($p) => (new BlogController())->show($p));
+$router->post('/language', fn () => (new HomeController())->setLanguage());
 $router->post('/contact', fn () => (new HomeController())->sendContact());
 
 // SEO
@@ -42,6 +50,7 @@ $router->get('/login/check', fn () => (new AuthController())->checkEmail());
 $router->get('/auth/callback', fn () => (new AuthController())->callback());
 $router->get('/welcome', fn () => (new AuthController())->showOnboard());
 $router->post('/welcome', fn () => (new AuthController())->completeOnboard());
+$router->get('/welcome/pin', fn () => (new AuthController())->showPin());
 $router->get('/x/username-available', fn () => (new AuthController())->usernameAvailable());
 $router->post('/logout', fn () => (new AuthController())->logout());
 
@@ -54,6 +63,8 @@ $router->post('/posts', fn () => (new PostController())->store());
 $router->get('/p/{id:\d+}', fn ($p) => (new PostController())->show($p));
 $router->post('/p/{id:\d+}/edit', fn ($p) => (new PostController())->edit($p));
 $router->post('/p/{id:\d+}/delete', fn ($p) => (new PostController())->destroy($p));
+$router->post('/p/{id:\d+}/pin', fn ($p) => (new PostController())->pin($p));
+$router->post('/p/{id:\d+}/unpin', fn ($p) => (new PostController())->unpin($p));
 $router->post('/p/{id:\d+}/report', fn ($p) => (new PostController())->report($p));
 $router->get('/p/{id:\d+}/likes', fn ($p) => (new PostController())->likers($p));
 
@@ -109,7 +120,10 @@ $router->get('/x/e2e/peer/{cid:\d+}', fn ($p) => (new E2EController())->peer($p)
 $router->get('/x/e2e/members/{cid:\d+}', fn ($p) => (new E2EController())->members($p));
 
 // Settings
-$router->get('/settings', fn () => redirect('/settings/profile'));
+$router->get('/settings', fn () => (new SettingsController())->index());
+$router->get('/settings/appearance', fn () => (new SettingsController())->appearance());
+$router->get('/settings/contact', fn () => (new SettingsController())->contact());
+$router->get('/settings/about', fn () => (new SettingsController())->about());
 $router->get('/settings/profile', fn () => (new SettingsController())->profile());
 $router->post('/settings/profile', fn () => (new SettingsController())->updateProfile());
 $router->post('/settings/profile/avatar/remove', fn () => (new SettingsController())->removeAvatar());
@@ -127,6 +141,8 @@ $router->post('/admin/users/{id:\d+}/role', fn ($p) => (new AdminController())->
 $router->post('/admin/users/{id:\d+}/suspend', fn ($p) => (new AdminController())->suspend($p));
 $router->post('/admin/users/{id:\d+}/unsuspend', fn ($p) => (new AdminController())->unsuspend($p));
 $router->get('/admin/reports', fn () => (new AdminController())->reports());
+$router->post('/admin/spam-check/test', fn () => (new AdminController())->testSpamCheck());
+$router->post('/admin/removed/{id:\d+}/restore', fn ($p) => (new AdminController())->restorePost($p));
 $router->post('/admin/reports/{id:\d+}/dismiss', fn ($p) => (new AdminController())->dismissReport($p));
 $router->post('/admin/reports/{id:\d+}/action', fn ($p) => (new AdminController())->actionReport($p));
 

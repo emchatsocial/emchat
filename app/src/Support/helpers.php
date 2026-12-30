@@ -30,6 +30,12 @@ function config(string $key, $default = null)
     return App::config($key, $default);
 }
 
+/** The site's own text in the visitor's language, see App\Lang. */
+function t(string $text, array $vars = []): string
+{
+    return \App\Lang::get($text, $vars);
+}
+
 /** Per-request Content-Security-Policy nonce for the few inline <script> blocks. */
 function csp_nonce(): string
 {
@@ -55,6 +61,10 @@ function csrf_field(): string
 
 function csrf_verify(?string $token): bool
 {
+    // The app has no cookies for another website to misuse; it proves itself with its token.
+    if (\App\Request::isApi()) {
+        return true;
+    }
     return is_string($token) && !empty($_SESSION['_csrf'])
         && hash_equals($_SESSION['_csrf'], $token);
 }
@@ -89,6 +99,9 @@ function redirect(string $path): never
 
 function json_response($data, int $status = 200): never
 {
+    if (is_array($data) && \App\Request::isApi()) {
+        unset($data['html'], $data['redirect'], $data['reload']); // only the website can use these
+    }
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
     header('X-Content-Type-Options: nosniff');
@@ -96,16 +109,34 @@ function json_response($data, int $status = 200): never
     exit;
 }
 
+/** date() for people to read: month names, order and clock follow the site language. */
+function nice_date(string $format, ?int $ts = null): string
+{
+    $ts ??= time();
+    $lang = \App\Lang::current();
+    if ($lang === 'en') {
+        return date($format, $ts);
+    }
+    $dot = in_array($lang, ['de', 'mk'], true) ? '\\.' : '';
+    $format = str_replace(['M j', 'F j', ', Y', 'g:i A', 'g:i a'], ["j{$dot} M", "j{$dot} F", ' Y', 'H:i', 'H:i'], $format);
+    $names = \App\Lang::dateNames();
+    return strtr(date(strtr($format, ['M' => '\\{\\M\\}', 'F' => '\\{\\F\\}', 'l' => '\\{\\l\\}']), $ts), [
+        '{M}' => $names['short'][(int) date('n', $ts) - 1],
+        '{F}' => $names['long'][(int) date('n', $ts) - 1],
+        '{l}' => $names['days'][(int) date('N', $ts) - 1],
+    ]);
+}
+
 /** "3 minutes ago" style. */
 function time_ago(string $datetime): string
 {
     $ts = strtotime($datetime);
     $diff = time() - $ts;
-    if ($diff < 45) return 'just now';
-    if ($diff < 3600) return floor($diff / 60) . 'm';
-    if ($diff < 86400) return floor($diff / 3600) . 'h';
-    if ($diff < 604800) return floor($diff / 86400) . 'd';
-    return date('M j', $ts);
+    if ($diff < 45) return t('just now');
+    if ($diff < 3600) return t('{0}m', [(int) floor($diff / 60)]);
+    if ($diff < 86400) return t('{0}h', [(int) floor($diff / 3600)]);
+    if ($diff < 604800) return t('{0}d', [(int) floor($diff / 86400)]);
+    return nice_date('M j', $ts);
 }
 
 /**
@@ -183,6 +214,27 @@ function rich_text(string $text): string
     return nl2br($html, false);
 }
 
+/** A group notice ("added Mira", "left the group") is stored in English; show it in the reader's language. */
+function group_notice(string $body): string
+{
+    if (\App\Lang::current() === 'en') {
+        return $body;
+    }
+    $forms = [
+        '/^made (.+) an admin$/us'                  => 'made {0} an admin',
+        '/^removed (.+) as admin$/us'               => 'removed {0} as admin',
+        '/^changed the group name to (.+)$/us'      => 'changed the group name to {0}',
+        '/^added (.+)$/us'                          => 'added {0}',
+        '/^removed (.+)$/us'                        => 'removed {0}',
+    ];
+    foreach ($forms as $pattern => $form) {
+        if (preg_match($pattern, $body, $m)) {
+            return t($form, [$m[1]]);
+        }
+    }
+    return t($body);
+}
+
 /** Current authenticated user array or null. */
 function current_user(): ?array
 {
@@ -210,6 +262,9 @@ function safe_path(?string $path, string $fallback = '/feed'): string
 function require_login(): array
 {
     $user = current_user();
+    if (\App\Request::isApi() && (!$user || $user['suspended_at'] !== null)) {
+        json_response(['ok' => false, 'auth' => false, 'error' => $user ? t('Your account has been suspended.') : t('Please sign in again.')], 401);
+    }
     if (!$user) {
         $_SESSION['_intended'] = safe_path($_SERVER['REQUEST_URI'] ?? '/feed');
         redirect('/login');
@@ -218,7 +273,7 @@ function require_login(): array
         // Clear just the auth marker (not a full logout()) so the session
         // survives long enough to carry this flash message to the next request.
         unset($_SESSION['uid']);
-        flash('Your account has been suspended.', 'error');
+        flash(t('Your account has been suspended.'), 'error');
         redirect('/login');
     }
     // Keep authenticated pages out of any shared/proxy cache and the
@@ -236,22 +291,26 @@ function require_admin(): array
 {
     $user = require_login();
     if (($user['role'] ?? 'user') !== 'admin') {
-        abort(403, 'You don\'t have access to this page.');
+        abort(403, t('You don\'t have access to this page.'));
     }
     return $user;
 }
 
 function abort(int $status, string $message = ''): never
 {
+    $message = $message ?: match ($status) {
+        403 => t('You don\'t have access to this page.'),
+        404 => t('That page could not be found.'),
+        429 => t('Too many requests. Please slow down.'),
+        default => t('Something went wrong.'),
+    };
+    if (\App\Request::isApi()) {
+        json_response(['ok' => false, 'error' => $message], $status);
+    }
     http_response_code($status);
     (new \App\View())->render('errors/generic', [
         'status'  => $status,
-        'message' => $message ?: match ($status) {
-            403 => 'You don\'t have access to this page.',
-            404 => 'That page could not be found.',
-            429 => 'Too many requests. Please slow down.',
-            default => 'Something went wrong.',
-        },
+        'message' => $message,
     ], 'marketing');
     exit;
 }

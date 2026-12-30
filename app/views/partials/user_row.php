@@ -22,7 +22,7 @@ $handle  = $u['username'];
         <?php if (!empty($u['is_private'])): ?><?= icon('lock', '', 13) ?><?php endif; ?>
       </span>
       <span class="urow__handle">
-        @<?= e($handle) ?><?php if (!empty($u['follows_you']) && !$isSelf): ?><span class="urow__follows">Follows you</span><?php endif; ?>
+        @<?= e($handle) ?><?php if (!empty($u['follows_you']) && !$isSelf): ?><span class="urow__follows"><?= t('Follows you') ?></span><?php endif; ?>
       </span>
       <?php if ($showBio && !empty($u['bio'])): ?>
         <span class="urow__bio"><?= e($u['bio']) ?></span>
@@ -34,21 +34,21 @@ $handle  = $u['username'];
     <div class="urow__action" data-follow-widget>
       <?php if ($status === 'accepted'): ?>
         <form method="post" action="<?= e(url('/x/unfollow/' . $handle)) ?>" data-ajax="follow">
-          <?= csrf_field() ?><button class="btn btn--ghost btn--sm" data-following>Following</button>
+          <?= csrf_field() ?><button class="btn btn--ghost btn--sm" data-following><?= t('Following') ?></button>
         </form>
       <?php elseif ($status === 'pending'): ?>
         <form method="post" action="<?= e(url('/x/unfollow/' . $handle)) ?>" data-ajax="follow">
-          <?= csrf_field() ?><button class="btn btn--ghost btn--sm" data-requested>Requested</button>
+          <?= csrf_field() ?><button class="btn btn--ghost btn--sm" data-requested><?= t('Requested') ?></button>
         </form>
       <?php else: ?>
         <form method="post" action="<?= e(url('/x/follow/' . $handle)) ?>" data-ajax="follow">
-          <?= csrf_field() ?><button class="btn btn--primary btn--sm" data-follow><?= !empty($u['is_private']) ? 'Request' : 'Follow' ?></button>
+          <?= csrf_field() ?><button class="btn btn--primary btn--sm" data-follow><?= !empty($u['is_private']) ? t('Request') : t('Follow') ?></button>
         </form>
       <?php endif; ?>
     </div>
   <?php elseif ($connect && $isSelf): ?>
-    <span class="urow__action chip">You</span>
+    <span class="urow__action chip"><?= t('You') ?></span>
   <?php elseif ($connect && !$viewer): ?>
-    <a class="btn btn--primary btn--sm urow__action" href="<?= e(url('/login')) ?>">Follow</a>
+    <a class="btn btn--primary btn--sm urow__action" href="<?= e(url('/login')) ?>"><?= t('Follow') ?></a>
   <?php endif; ?>
 </div>

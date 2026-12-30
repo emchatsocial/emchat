@@ -17,7 +17,7 @@
     <li>interfere with or disrupt the service.</li>
   </ul>
 
-  <h2>3. Your content</h2>
+  <h2 id="content">3. Your content</h2>
   <p>You retain ownership of the content you post. You grant EMChat Media a limited licence to store and display your content to the audiences you select, solely for the purpose of operating the service. You may delete your content or your account at any time.</p>
 
   <h2>4. Moderation and enforcement</h2>

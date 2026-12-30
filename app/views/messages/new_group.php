@@ -6,23 +6,23 @@
   <div class="messenger__panel">
     <header class="messenger__head">
       <a class="back back--inline" href="<?= e(url('/messages/new')) ?>"><?= icon('arrow-left', '', 18) ?></a>
-      <strong>New group</strong>
+      <strong><?= t('New group') ?></strong>
     </header>
 
     <form class="newgroup" method="post" action="<?= e(url('/messages/group')) ?>" data-group-form>
       <?= csrf_field() ?>
       <div class="newgroup__name">
-        <label class="sr-only" for="group-title">Group name</label>
-        <input id="group-title" type="text" name="title" maxlength="80" placeholder="Group name" autocomplete="off" autofocus>
+        <label class="sr-only" for="group-title"><?= t('Group name') ?></label>
+        <input id="group-title" type="text" name="title" maxlength="80" placeholder="<?= t('Group name') ?>" autocomplete="off" autofocus>
       </div>
 
       <div class="newgroup__label">
-        <span>Add people</span>
-        <span class="muted" data-group-count>0 selected</span>
+        <span><?= t('Add people') ?></span>
+        <span class="muted" data-group-count><?= t('0 selected') ?></span>
       </div>
 
       <?php if (!$people): ?>
-        <p class="muted newgroup__none">You need to follow people (or be followed) before you can add them to a group.</p>
+        <p class="muted newgroup__none"><?= t('You need to follow people (or be followed) before you can add them to a group.') ?></p>
       <?php else: ?>
         <div class="newgroup__people">
           <?php foreach ($people as $p): ?>
@@ -42,7 +42,7 @@
       <?php endif; ?>
 
       <div class="newgroup__foot">
-        <button class="btn btn--primary" type="submit" data-group-submit disabled>Create group</button>
+        <button class="btn btn--primary" type="submit" data-group-submit disabled><?= t('Create group') ?></button>
       </div>
     </form>
   </div>

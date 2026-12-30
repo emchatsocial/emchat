@@ -14,11 +14,7 @@ final class RateLimiter
     {
         $bucket = substr($bucket, 0, 120);
         $now = time();
-        // Opportunistic sweep (~1% of calls) so expired rows don't linger indefinitely —
-        // there's no cron on shared hosting, so cleanup has to piggyback on real traffic.
-        if (random_int(1, 100) === 1) {
-            $this->db->run('DELETE FROM rate_limits WHERE window_end < ?', [date('Y-m-d H:i:s', $now)]);
-        }
+        $this->sweep($now);
         $row = $this->db->first('SELECT hits, window_end FROM rate_limits WHERE bucket = ?', [$bucket]);
 
         if (!$row || strtotime($row['window_end']) < $now) {
@@ -33,6 +29,20 @@ final class RateLimiter
         }
         $this->db->run('UPDATE rate_limits SET hits = hits + 1 WHERE bucket = ?', [$bucket]);
         return true;
+    }
+
+    /** Delete every expired entry. No cron on shared hosting, so this runs with each limited action. */
+    private function sweep(int $now): void
+    {
+        $cut = date('Y-m-d H:i:s', $now);
+        try {
+            // Look first, so the delete (and its locks) only happens when there is something to remove.
+            if ($this->db->first('SELECT 1 AS found FROM rate_limits WHERE window_end < ? LIMIT 1', [$cut])) {
+                $this->db->run('DELETE FROM rate_limits WHERE window_end < ?', [$cut]);
+            }
+        } catch (\PDOException $e) {
+            error_log('[EMChat] Rate limit clean-up skipped: ' . $e->getMessage());
+        }
     }
 
     public function retryAfter(string $bucket): int

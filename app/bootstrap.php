@@ -102,11 +102,14 @@ if (PHP_SAPI !== 'cli' && !headers_sent()) {
     if ($https) {
         header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
     }
+    header('Vary: Accept-Language, Cookie', false); // the language depends on both
     header_remove('X-Powered-By');
 }
 
 // ---- Sessions -----------------------------------------------------------
-if (PHP_SAPI !== 'cli') {
+if (PHP_SAPI !== 'cli' && \App\Request::isApi()) {
+    $_SESSION = []; // the app signs in with its own token, not with a session cookie
+} elseif (PHP_SAPI !== 'cli') {
     $sessionPath = $config['storage_path'] . '/sessions';
     if (is_dir($sessionPath) && is_writable($sessionPath)) {
         session_save_path($sessionPath);

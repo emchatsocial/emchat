@@ -2,11 +2,14 @@
 /** @var string $content  @var array $meta */
 $user = current_user();
 if (!$user) { redirect('/login'); }
+$tp = \App\Request::path();
+$on = fn (string $p): bool => str_starts_with($tp, $p);
+$selfPath = '/@' . $user['username'];
 ?><!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="<?= e(\App\Lang::current()) ?>" data-theme="dark">
 <head><?= $view->renderPartial('partials/head', ['meta' => $meta ?? []]) ?></head>
 <body class="app">
-<a class="skip-link" href="#main">Skip to content</a>
+<a class="skip-link" href="#main"><?= t('Skip to content') ?></a>
 <div class="shell">
   <aside class="shell__nav"><?= $view->partial('nav', ['user' => $user]) ?></aside>
   <main id="main" class="shell__main" tabindex="-1">
@@ -18,31 +21,29 @@ if (!$user) { redirect('/login'); }
   </div>
 </div>
 
-<div class="composer-modal" id="composer" hidden>
+<div class="composer-modal" id="composer" role="dialog" aria-label="<?= t('New post') ?>" hidden>
   <div class="composer-modal__panel">
-    <button class="composer-modal__close" data-close-composer aria-label="Close"><?= icon('x','',16) ?></button>
+    <div class="composer-modal__head">
+      <strong><?= t('New post') ?></strong>
+      <button class="composer-modal__close" type="button" data-close-composer aria-label="<?= t('Close') ?>"><?= icon('x', '', 18) ?></button>
+    </div>
     <?= $view->partial('composer', ['user' => $user]) ?>
   </div>
 </div>
 
-<?php $tp = \App\Request::path(); ?>
-<nav class="tabbar" aria-label="Primary mobile">
-  <div class="tabbar__side">
-    <a href="<?= e(url('/feed')) ?>" aria-label="Home" class="<?= str_starts_with($tp, '/feed') ? 'is-active' : '' ?>"><?= icon('home', '', 23) ?></a>
-    <a href="<?= e(url('/explore')) ?>" aria-label="Explore" class="<?= str_starts_with($tp, '/explore') ? 'is-active' : '' ?>"><?= icon('compass', '', 23) ?></a>
-    <a href="<?= e(url('/contact')) ?>" aria-label="Contact" class="<?= str_starts_with($tp, '/contact') ? 'is-active' : '' ?>"><?= icon('help', '', 23) ?></a>
-  </div>
-  <button data-open-composer aria-label="New post" class="tabbar__post"><?= icon('plus', '', 24) ?></button>
-  <div class="tabbar__side">
-    <a href="<?= e(url('/notifications')) ?>" aria-label="Notifications" data-badge="notifications" class="<?= str_starts_with($tp, '/notifications') ? 'is-active' : '' ?>"><?= icon('bell', '', 23) ?></a>
-    <a href="<?= e(url('/messages')) ?>" aria-label="Messages" data-badge="messages" class="<?= str_starts_with($tp, '/messages') ? 'is-active' : '' ?>"><?= icon('mail', '', 23) ?></a>
-    <a href="<?= e(url('@' . $user['username'])) ?>" aria-label="Profile" class="tabbar__profile <?= str_starts_with($tp, '/@' . $user['username']) ? 'is-active' : '' ?>"><?= $view->partial('avatar', ['u' => $user, 'size' => 'xs']) ?></a>
-  </div>
+<nav class="tabbar" aria-label="<?= t('Main menu') ?>">
+  <a href="<?= e(url('/feed')) ?>" aria-label="<?= t('Home') ?>" class="<?= $on('/feed') ? 'is-active' : '' ?>"><?= icon($on('/feed') ? 'home-fill' : 'home', '', 26) ?></a>
+  <a href="<?= e(url('/explore')) ?>" aria-label="<?= t('Search') ?>" class="<?= $on('/explore') ? 'is-active' : '' ?>"><?= icon($on('/explore') ? 'search-fill' : 'search', '', 26) ?></a>
+  <button data-open-composer type="button" aria-label="<?= t('New post') ?>" class="tabbar__post"><?= icon('plus', '', 24) ?></button>
+  <a href="<?= e(url('/notifications')) ?>" aria-label="<?= t('Notifications') ?>" data-badge="notifications" class="<?= $on('/notifications') ? 'is-active' : '' ?>"><?= icon($on('/notifications') ? 'bell-fill' : 'bell', '', 26) ?></a>
+  <a href="<?= e(url('/messages')) ?>" aria-label="<?= t('Messages') ?>" data-badge="messages" class="<?= $on('/messages') ? 'is-active' : '' ?>"><?= icon($on('/messages') ? 'chat-fill' : 'chat', '', 26) ?></a>
+  <a href="<?= e(url('@' . $user['username'])) ?>" aria-label="<?= t('Profile') ?>" class="tabbar__profile <?= $on($selfPath) || $on('/settings') ? 'is-active' : '' ?>"><?= $view->partial('avatar', ['u' => $user, 'size' => 'xs']) ?></a>
 </nav>
 
 <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
 
-<script src="/assets/js/app.js?v=74" defer></script>
-<?php if (\App\Models\E2E::enabledFor($user)): ?><script src="/assets/js/e2e.js?v=8" defer></script><?php endif; ?>
+<script src="/assets/js/app.js?v=79" defer></script>
+<script src="/assets/js/ui.js?v=5" defer></script>
+<?php if (\App\Models\E2E::enabledFor($user)): ?><script src="/assets/js/e2e.js?v=11" defer></script><?php endif; ?>
 </body>
 </html>

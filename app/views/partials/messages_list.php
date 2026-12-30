@@ -16,10 +16,10 @@ foreach ($messages as $i => $m):
     if ($day !== $lastDay):
         $lastDay = $day;
         $prevSender = null;
-        ?><div class="msg-day" data-day-label="<?= e($day) ?>"><?= e(date('l, M j', $ts)) ?></div><?php
+        ?><div class="msg-day" data-day-label="<?= e($day) ?>"><?= e(nice_date('l, M j', $ts)) ?></div><?php
     elseif (!$isSystem && $ts - $prevTs > $RUN_GAP):
         $prevSender = null;
-        ?><div class="dm-timesep"><?= e(date('g:i A', $ts)) ?></div><?php
+        ?><div class="dm-timesep"><?= e(nice_date('g:i A', $ts)) ?></div><?php
     endif;
 
     $next       = $messages[$i + 1] ?? null;

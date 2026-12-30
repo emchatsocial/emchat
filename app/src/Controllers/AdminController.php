@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Request;
+use App\SpamCheck;
 use App\Models\Messaging;
 use App\Models\Post;
 use App\Models\Report;
@@ -108,6 +109,7 @@ final class AdminController extends Controller
             'admin'   => $admin,
             'section' => 'reports',
             'reports' => $reports,
+            'removed' => SpamCheck::removed(),
         ], 'admin');
     }
 
@@ -119,6 +121,31 @@ final class AdminController extends Controller
             'message' => Messaging::messageById($id) ?: null,
             default => null,
         };
+    }
+
+    public function testSpamCheck(): void
+    {
+        require_admin();
+        $this->verifyCsrf();
+        $this->throttle('spam-test', 10, 3600, '/admin/reports');
+        [$works, $message] = SpamCheck::test();
+        flash($message, $works ? 'success' : 'error');
+        redirect('/admin/reports');
+    }
+
+    /** Put back a post the automatic crypto check took down by mistake. */
+    public function restorePost(array $params): void
+    {
+        require_admin();
+        $this->verifyCsrf();
+        if (!SpamCheck::restore((int) $params['id'])) {
+            $this->fail('That post can\'t be put back.', '/admin/reports');
+        }
+        if (Request::wantsJson()) {
+            json_response(['ok' => true, 'message' => 'Post is visible again.']);
+        }
+        flash('Post is visible again.', 'success');
+        redirect('/admin/reports');
     }
 
     public function dismissReport(array $params): void

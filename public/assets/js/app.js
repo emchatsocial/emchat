@@ -57,8 +57,48 @@
     bar.remove();
   });
 
+  /* ============ Photos: shrink big ones before upload ============ */
+  /* A phone photo can be too big for the server to open. Making it smaller here
+     is faster, and its location data never leaves the device. Anything this
+     browser can't open is sent as it is, and the server decides. */
+  var PHOTO_FIELDS = ['images[]', 'avatar', 'photo'], PHOTO_EDGE = 2048;
+  function shrinkPhoto(file) {
+    return new Promise(function (resolve) {
+      if (!(file instanceof File) || !file.size || !/^image\/(jpeg|png|webp|heic|heif)$/.test(file.type)) { resolve(file); return; }
+      var url = URL.createObjectURL(file), img = new Image();
+      var done = function (smaller) { URL.revokeObjectURL(url); resolve(smaller || file); };
+      img.onerror = function () { done(); };
+      img.onload = function () {
+        var w = img.naturalWidth, h = img.naturalHeight, scale = Math.min(1, PHOTO_EDGE / Math.max(w, h));
+        var type = /png|webp/.test(file.type) ? file.type : 'image/jpeg';
+        if (!w || !h || (scale === 1 && !/hei[cf]$/.test(file.type))) { done(); return; }
+        try {
+          var c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(w * scale)); c.height = Math.max(1, Math.round(h * scale));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          c.toBlob(function (blob) { done(blob && new File([blob], 'photo.' + blob.type.slice(6), { type: blob.type })); }, type, 0.92);
+        } catch (e) { done(); }
+      };
+      img.src = url;
+    });
+  }
+  function shrinkPhotos(data) {
+    return Promise.all(PHOTO_FIELDS.filter(function (name) { return data.has(name); }).map(function (name) {
+      return Promise.all(data.getAll(name).map(shrinkPhoto)).then(function (files) {
+        data.delete(name);
+        files.forEach(function (f) { data.append(name, f); });
+      });
+    })).then(function () { return data; });
+  }
+
   /* ============ HTTP ============ */
   function post(url, data, onProgress) {
+    if (data instanceof FormData && PHOTO_FIELDS.some(function (name) { return data.has(name) && data.get(name).size; })) {
+      return shrinkPhotos(data).then(function (small) { return send(url, small, onProgress); });
+    }
+    return send(url, data, onProgress);
+  }
+  function send(url, data, onProgress) {
     return new Promise(function (resolve) {
       var xhr = new XMLHttpRequest();
       xhr.open('POST', url);
@@ -71,7 +111,7 @@
         var r; try { r = JSON.parse(xhr.responseText); } catch (e) { r = { ok: false }; }
         resolve(r);
       };
-      xhr.onerror = function () { resolve({ ok: false, error: 'Network error' }); };
+      xhr.onerror = function () { resolve({ ok: false, error: T('Network error') }); };
       if (data instanceof FormData) { data.set('_csrf', CSRF); xhr.send(data); }
       else {
         xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
@@ -93,7 +133,7 @@
       var next = cur ? (cur === 'dark' ? 'light' : 'dark') : (sysDark ? 'light' : 'dark');
       root.dataset.theme = next;
       try { localStorage.setItem('emc-theme', next); } catch (e) {}
-      toast(next === 'dark' ? 'Dark theme' : 'Light theme', 'info', { duration: 1400 });
+      toast(next === 'dark' ? T('Dark theme') : T('Light theme'), 'info', { duration: 1400 });
     });
   });
 
@@ -112,7 +152,7 @@
   $$('textarea[data-autogrow]').forEach(bindGrow);
   function bindCount(form) {
     var ta = $('textarea[name=body]', form), counter = $('[data-count]', form);
-    if (ta && counter) { var u = function () { counter.textContent = 2000 - ta.value.length; }; ta.addEventListener('input', u); u(); }
+    if (ta && counter) { var u = function () { counter.textContent = 2000 - ta.value.length; counter.classList.toggle('is-low', ta.value.length > 1800); }; ta.addEventListener('input', u); u(); }
   }
   $$('.composer').forEach(bindCount);
 
@@ -148,31 +188,31 @@
   function closeModal() { if (overlay) { overlay.remove(); overlay = null; } }
 
   function reportDialog(form) {
-    var reasons = [['spam', 'Spam or scam'], ['abuse', 'Harassment or hate'], ['nsfw', 'Sensitive content'],
-      ['violence', 'Violence or threats'], ['impersonation', 'Impersonation'], ['other', 'Something else']];
+    var reasons = [['spam', T('Spam or scam')], ['abuse', T('Harassment or hate')], ['nsfw', T('Sensitive content')],
+      ['violence', T('Violence or threats')], ['impersonation', T('Impersonation')], ['other', T('Something else')]];
     var label = form.getAttribute('data-report-label') || 'post';
     // Encrypted message: the server can't read it, so the report includes the text this browser decrypted.
     var e2eReport = form.hasAttribute('data-e2e-report');
     var evBody = e2eReport && form.closest('.msg') ? form.closest('.msg').querySelector('[data-msg-body]') : null;
     var evidence = evBody && evBody.getAttribute('data-plain') ? evBody.getAttribute('data-plain') : '';
     var wrap = document.createElement('div');
-    wrap.innerHTML = '<h3 class="modal-title">Report this ' + label + '</h3><p class="modal-sub">What\'s wrong with it?' +
-      (e2eReport ? ' This message is end-to-end encrypted, so reporting it shares its text with our team.' : '') + '</p>' +
+    wrap.innerHTML = '<h3 class="modal-title">' + T('Report this ' + label) + '</h3><p class="modal-sub">' + T('What\'s wrong with it?') +
+      (e2eReport ? ' ' + T('This message is end-to-end encrypted, so reporting it shares its text with our team.') : '') + '</p>' +
       '<div class="modal-reasons">' + reasons.map(function (r) {
         return '<label class="modal-reason"><input type="radio" name="r" value="' + r[0] + '"' +
           (r[0] === 'spam' ? ' checked' : '') + '><span>' + r[1] + '</span></label>';
       }).join('') + '</div>' +
-      '<div class="modal-actions"><button class="btn btn--ghost btn--sm" data-x>Cancel</button>' +
-      '<button class="btn btn--danger btn--sm" data-go>Submit report</button></div>';
+      '<div class="modal-actions"><button class="btn btn--ghost btn--sm" data-x>' + T('Cancel') + '</button>' +
+      '<button class="btn btn--danger btn--sm" data-go>' + T('Submit report') + '</button></div>';
     wrap.querySelector('[data-x]').addEventListener('click', closeModal);
     wrap.querySelector('[data-go]').addEventListener('click', function () {
       var reason = (wrap.querySelector('input[name=r]:checked') || {}).value || 'other';
       closeModal();
-      var t = toast('Submitting report…', 'loading');
+      var t = toast(T('Submitting report…'), 'loading');
       var payload = { reason: reason };
       if (e2eReport && evidence) payload.evidence = evidence;
       post(form.action, payload).then(function (res) {
-        t.update(res.ok ? 'Thanks — our team will review it' : (res.error || 'Could not submit'), res.ok ? 'success' : 'error');
+        t.update(res.ok ? T('Thanks — our team will review it') : (res.error || T('Could not submit')), res.ok ? 'success' : 'error');
         closeMenus();
       });
     });
@@ -185,7 +225,7 @@
     if (!c) return;
     e.preventDefault();
     var text = c.getAttribute('data-copy');
-    var done = function () { toast('Link copied', 'success', { duration: 1600 }); closeMenus(); };
+    var done = function () { toast(T('Link copied'), 'success', { duration: 1600 }); closeMenus(); };
     if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, done);
     else { var i = document.createElement('input'); i.value = text; document.body.appendChild(i); i.select(); document.execCommand('copy'); i.remove(); done(); }
   });
@@ -222,6 +262,7 @@
     if (kind === 'quiet') return handleQuiet(form);
     if (kind === 'report') { reportDialog(form); return; }
     if (kind === 'delete') return handleDelete(form);
+    if (kind === 'pin') return handlePin(form);
     if (kind === 'edit-post') return handleEditPost(form);
     if (kind === 'request') return handleRequest(form);
     if (kind === 'compose') return handleCompose(form);
@@ -233,10 +274,10 @@
   });
 
   function handleAdminAction(form) {
-    var t = toast('Saving…', 'loading');
+    var t = toast(T('Saving…'), 'loading');
     post(form.action, new FormData(form)).then(function (res) {
-      if (!res.ok) { t.update(res.error || 'Could not save', 'error'); return; }
-      t.update(res.message || 'Done', 'success');
+      if (!res.ok) { t.update(res.error || T('Could not save'), 'error'); return; }
+      t.update(res.message || T('Done'), 'success');
       setTimeout(function () { location.reload(); }, 400);
     });
   }
@@ -244,15 +285,16 @@
   function handleOnboard(form) {
     var btn = form.querySelector('[data-finish]');
     if (btn) btn.disabled = true;
-    var t = toast('Creating your account…', 'loading');
-    post(form.action, new FormData(form), function (p) { if (p < 100) t.update('Uploading photo… ' + p + '%', 'loading'); }).then(function (res) {
+    var t = toast(T('Creating your account…'), 'loading');
+    post(form.action, new FormData(form), function (p) { if (p < 100) t.update(T('Uploading photo…') + ' ' + p + '%', 'loading'); }).then(function (res) {
       if (btn) btn.disabled = false;
       if (!res.ok) {
-        t.update(res.error || 'Something went wrong', 'error');
-        if (/handle/i.test(res.error || '')) { window.__onboardGo && window.__onboardGo(0); }
+        t.update(res.error || T('Something went wrong'), 'error');
+        if (res.field === 'username') { window.__onboardGo && window.__onboardGo(0); }
         return;
       }
-      t.update('Welcome to EMChat', 'success');
+      if (res.more) { location.replace(res.redirect); return; }   // one more step: the PIN
+      t.update(T('Welcome to EMChat'), 'success');
       setTimeout(function () { location.href = res.redirect || '/feed'; }, 350);
     });
   }
@@ -271,52 +313,70 @@
 
   function handleFollow(form) {
     post(form.action).then(function (res) {
-      if (!res.ok) { toast(res.error || 'Something went wrong', 'error'); return; }
+      if (!res.ok) { toast(res.error || T('Something went wrong'), 'error'); return; }
       var s = res.status;
       var handle = (form.action.match(/\/x\/(?:un)?follow\/([a-zA-Z0-9_]+)/) || [])[1] || '';
       $$('[data-follow-widget][data-username="' + handle + '"], .pcard[data-username="' + handle + '"] [data-follow-widget], .urow[data-username="' + handle + '"] [data-follow-widget]').forEach(function () {});
       var b = $('button', form);
       if (b) {
-        b.textContent = s === 'accepted' ? 'Following' : s === 'pending' ? 'Requested' : 'Follow';
+        b.textContent = s === 'accepted' ? T('Following') : s === 'pending' ? T('Requested') : T('Follow');
         b.className = 'btn ' + (s === 'none' ? 'btn--primary' : 'btn--ghost') + (b.classList.contains('btn--sm') ? ' btn--sm' : '');
       }
       form.action = form.action.replace(/\/x\/(follow|unfollow)\//, s === 'none' ? '/x/follow/' : '/x/unfollow/');
       form.setAttribute('data-ajax', 'follow');
-      if (s === 'accepted') toast('Following', 'success', { duration: 1600 });
-      else if (s === 'pending') toast('Follow request sent', 'success');
-      else toast('Unfollowed', 'info', { duration: 1600 });
+      if (s === 'accepted') toast(T('Following'), 'success', { duration: 1600 });
+      else if (s === 'pending') toast(T('Follow request sent'), 'success');
+      else toast(T('Unfollowed'), 'info', { duration: 1600 });
     });
   }
 
   function handleQuiet(form) {
     post(form.action).then(function (res) {
-      if (!res.ok) { toast(res.error || 'Something went wrong', 'error'); return; }
+      if (!res.ok) { toast(res.error || T('Something went wrong'), 'error'); return; }
       var m = form.action.match(/\/x\/(mute|unmute|block|unblock)\/([a-zA-Z0-9_]+)/);
-      var verb = { mute: 'Muted', unmute: 'Unmuted', block: 'Blocked', unblock: 'Unblocked' }[m ? m[1] : ''] || 'Done';
+      var verb = { mute: T('Muted'), unmute: T('Unmuted'), block: T('Blocked'), unblock: T('Unblocked') }[m ? m[1] : ''] || T('Done');
       toast(verb + (m ? ' @' + m[2] : ''), 'success');
       closeMenus();
       if (m && (m[1] === 'block')) {
-        var p = form.closest('.post'); if (p) p.remove();
+        var p = form.closest('.post'); if (p && p.matches('.cmt')) dropComment(p); else if (p) p.remove();
       }
     });
   }
 
+  function handlePin(form) {
+    var pin = /\/pin$/.test(form.action);
+    post(form.action).then(function (res) {
+      closeMenus();
+      if (!res.ok) { toast(res.error || T('Something went wrong'), 'error'); return; }
+      toast(pin ? T('Pinned to your profile') : T('Unpinned from your profile'), 'success');
+      if (form.closest('.profile-page')) { setTimeout(function () { location.reload(); }, 700); return; }
+      // Only one post can be pinned, so every other one offers "Pin" again.
+      $$('form[data-ajax="pin"]').forEach(function (f) {
+        var on = pin && f === form;
+        f.action = f.action.replace(/\/(un)?pin$/, on ? '/unpin' : '/pin');
+        $('button span', f).textContent = on ? T('Unpin from profile') : T('Pin to profile');
+      });
+    });
+  }
+
   function handleDelete(form) {
-    if (!confirm('Delete this post? This cannot be undone.')) return;
-    var t = toast('Deleting…', 'loading');
+    var comment = form.closest('.cmt');
+    if (!confirm(comment ? T('Delete this comment? This cannot be undone.') : T('Delete this post? This cannot be undone.'))) return;
+    var t = toast(T('Deleting…'), 'loading');
     post(form.action).then(function (res) {
       if (res.ok) {
-        t.update('Post deleted', 'success');
+        t.update(comment ? T('Comment deleted') : T('Post deleted'), 'success');
+        if (comment) { dropComment(comment); return; }
         var p = form.closest('.post'); if (p) { p.style.transition = 'opacity .2s'; p.style.opacity = 0; setTimeout(function () { p.remove(); }, 200); }
-      } else t.update(res.error || 'Could not delete', 'error');
+      } else t.update(res.error || T('Could not delete'), 'error');
     });
   }
 
   function handleEditPost(form) {
-    var t = toast('Saving…', 'loading');
+    var t = toast(T('Saving…'), 'loading');
     post(form.action, new FormData(form)).then(function (res) {
-      if (!res.ok || !res.html) { t.update(res.error || 'Could not update', 'error'); return; }
-      t.update('Post updated', 'success');
+      if (!res.ok || !res.html) { t.update(res.error || T('Could not update'), 'error'); return; }
+      t.update(form.closest('.cmt') ? T('Saved') : T('Post updated'), 'success');
       var old = form.closest('.post');
       var tmp = document.createElement('div'); tmp.innerHTML = res.html.trim();
       old.replaceWith(tmp.firstElementChild);
@@ -326,7 +386,7 @@
 
   function handleRequest(form) {
     post(form.action).then(function (res) {
-      if (res.ok) { var row = form.closest('.notif--request'); if (row) row.remove(); toast('Done', 'success', { duration: 1400 }); }
+      if (res.ok) { var row = form.closest('.notif--request'); if (row) row.remove(); toast(T('Done'), 'success', { duration: 1400 }); }
     });
   }
 
@@ -334,21 +394,21 @@
     var btn = $('button[type=submit]', form);
     var hasFiles = form.querySelector('input[type=file]') && form.querySelector('input[type=file]').files.length;
     if (btn) btn.disabled = true;
-    var t = hasFiles ? toast('Uploading…', 'loading') : null;
-    post(form.action, new FormData(form), t ? function (pct) { t.update('Uploading… ' + pct + '%', 'loading'); } : null).then(function (res) {
+    var t = hasFiles ? toast(T('Uploading…'), 'loading') : null;
+    post(form.action, new FormData(form), t ? function (pct) { t.update(T('Uploading…') + ' ' + pct + '%', 'loading'); } : null).then(function (res) {
       if (btn) btn.disabled = false;
-      if (!res.ok) { if (t) t.update(res.error || 'Could not post', 'error'); else toast(res.error || 'Could not post', 'error'); return; }
-      var isReply = !!form.querySelector('[name=reply_to]');
-      if (t) t.update(isReply ? 'Reply posted' : 'Posted', 'success');
-      else toast(isReply ? 'Reply posted' : 'Posted', 'success', { duration: 1600 });
-      var stream = $('[data-stream]');
-      if (stream && res.html) {
+      if (!res.ok) { if (t) t.update(res.error || T('Could not post'), 'error'); else toast(res.error || T('Could not post'), 'error'); return; }
+      var stream = $('[data-stream]'), isComment = form.hasAttribute('data-cbox');
+      if (isComment) { if (t) t.el.click(); } // it appears in place, that says enough
+      else if (t) t.update(T('Posted'), 'success');
+      else toast(T('Posted'), 'success', { duration: 1600 });
+      if ((stream || isComment) && res.html) {
         var tmp = document.createElement('div'); tmp.innerHTML = res.html.trim();
         var node = tmp.firstElementChild;
-        if (isReply) stream.appendChild(node); else stream.insertBefore(node, stream.firstChild);
+        if (isComment) showComment(form, node); else stream.insertBefore(node, stream.firstChild);
         rebind();
       }
-      if (!isReply) { var emptyEl = $('.empty'); if (emptyEl) emptyEl.remove(); }
+      if (!isComment) { var emptyEl = $('.empty'); if (emptyEl) emptyEl.remove(); }
       form.reset();
       var pv = $('[data-previews]', form); if (pv) { pv.innerHTML = ''; pv.hidden = true; }
       $$('textarea', form).forEach(grow);
@@ -357,11 +417,64 @@
     });
   }
 
+  /* ============ Comments: one box, which moves below the comment being answered ============ */
+  var cbox = $('[data-cbox]'), cboxHome = cbox && cbox.nextElementSibling;
+  function answerTo(comment) {
+    var note = $('[data-cbox-to]', cbox);
+    $('[name=reply_to]', cbox).value = comment ? comment.getAttribute('data-post') : cbox.getAttribute('data-cbox');
+    note.hidden = !comment;
+    if (comment) { $('span', note).textContent = T('Replying to {0}', [comment.getAttribute('data-name')]); comment.after(cbox); }
+    else if (cbox.nextElementSibling !== cboxHome) cboxHome.before(cbox);
+  }
+  function focusBox() {
+    $('textarea', cbox).focus({ preventScroll: true });
+    cbox.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  function countComments(by) {
+    var n = $('.thread>.post [data-replies]');
+    if (n) n.textContent = Math.max(0, (parseInt(n.textContent, 10) || 0) + by) || '';
+    $('[data-talk-empty]').hidden = !!$('.cmt');
+  }
+  function showComment(form, node) {
+    var item = form.closest('.talk__item');
+    if (item) {
+      var rest = $('.talk__rest', item);
+      if (rest) { rest.open = true; rest.appendChild(node); } else $('.talk__replies', item).appendChild(node);
+    } else {
+      item = document.createElement('div'); item.className = 'talk__item';
+      item.appendChild(node);
+      item.insertAdjacentHTML('beforeend', '<div class="talk__replies"></div>');
+      $('[data-talk-list]').prepend(item); // right below the box; in order of time from the next visit
+    }
+    answerTo(null); countComments(1);
+    node.classList.add('is-focus');
+    node.tabIndex = -1; node.focus({ preventScroll: true });
+    node.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  // Whatever was said below a deleted comment goes with it.
+  function dropComment(comment) {
+    if (cbox && $('[name=reply_to]', cbox).value === comment.getAttribute('data-post')) answerTo(null);
+    $$('.cmt[data-to="' + comment.getAttribute('data-post') + '"]').forEach(dropComment);
+    var item = comment.closest('.talk__item');
+    comment.remove(); countComments(-1);
+    if (item && !$('.cmt', item)) item.remove();
+  }
+  if (cbox) {
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-answer]');
+      if (b) { answerTo(b.closest('.cmt')); focusBox(); return; }
+      if (e.target.closest('[data-cbox-close]')) { answerTo(null); return; }
+      var main = e.target.closest('.thread>.post a[href$="#reply"]');
+      if (main) { e.preventDefault(); answerTo(null); focusBox(); }
+    });
+    if (location.hash === '#reply' && !$('.cmt')) focusBox();
+  }
+
   function handleSettings(form) {
-    var t = toast('Saving…', 'loading');
-    post(form.action, new FormData(form), function (pct) { if (pct < 100) t.update('Saving… ' + pct + '%', 'loading'); }).then(function (res) {
-      if (!res.ok) { t.update(res.error || 'Could not save', 'error'); return; }
-      t.update(res.message || 'Saved', 'success');
+    var t = toast(T('Saving…'), 'loading');
+    post(form.action, new FormData(form), function (pct) { if (pct < 100) t.update(T('Saving…') + ' ' + pct + '%', 'loading'); }).then(function (res) {
+      if (!res.ok) { t.update(res.error || T('Could not save'), 'error'); return; }
+      t.update(res.message || T('Saved'), 'success');
       if (res.avatar) {
         $$('.settings-avatar__preview').forEach(function (p) {
           p.style.backgroundImage = 'url(' + res.avatar + ')'; p.classList.add('has-img'); p.textContent = '';
@@ -372,10 +485,10 @@
   }
 
   function handleRemoveAvatar(form) {
-    var t = toast('Removing…', 'loading');
+    var t = toast(T('Removing…'), 'loading');
     post(form.action, new FormData(form)).then(function (res) {
-      if (!res.ok) { t.update(res.error || 'Could not remove photo', 'error'); return; }
-      t.update(res.message || 'Photo removed', 'success');
+      if (!res.ok) { t.update(res.error || T('Could not remove photo'), 'error'); return; }
+      t.update(res.message || T('Photo removed'), 'success');
       // a full reload cleanly swaps every avatar (nav, tabbar, this preview)
       // back to the initials fallback without hand-patching each one.
       setTimeout(function () { location.reload(); }, 500);
@@ -421,7 +534,7 @@
     if (!mForm) return;
     $('[data-reply-input]', mForm).value = mid;
     var bar = $('[data-reply-bar]', mForm);
-    $('[data-reply-to]', mForm).textContent = 'Replying to ' + name;
+    $('[data-reply-to]', mForm).textContent = T('Replying to {0}', [name]);
     $('[data-reply-text]', mForm).textContent = snippet;
     bar.hidden = false;
     $('textarea', mForm).focus();
@@ -441,17 +554,17 @@
     var panel = $('[data-conversation]');
     var send = $('button[type=submit]', form);
     if (send) send.disabled = true;
-    var t = hasFiles ? toast('Sending…', 'loading') : null;
+    var t = hasFiles ? toast(T('Sending…'), 'loading') : null;
     // End-to-end encryption (e2e.js) may replace the body with ciphertext first.
     var fd0 = new FormData(form);
     var prep = window.EmcE2E ? window.EmcE2E.prepareSend(form, fd0) : Promise.resolve(fd0);
     prep.then(function (fd) {
       if (!fd) { if (send) send.disabled = false; if (t) t.close(); return null; }
-      return post(form.action, fd, t ? function (p) { t.update('Sending… ' + p + '%', 'loading'); } : null);
+      return post(form.action, fd, t ? function (p) { t.update(T('Sending…') + ' ' + p + '%', 'loading'); } : null);
     }).then(function (res) {
       if (!res) return;
       if (send) send.disabled = false;
-      if (!res.ok) { if (t) t.update(res.error || 'Not sent', 'error'); else toast(res.error || 'Message not sent', 'error'); return; }
+      if (!res.ok) { if (t) t.update(res.error || T('Not sent'), 'error'); else toast(res.error || T('Message not sent'), 'error'); return; }
       if (t) t.close();
       if (scroll && res.html) appendMessages(scroll, [{ id: res.id, html: res.html }]);
       if (panel) panel.setAttribute('data-last-id', res.id);
@@ -519,9 +632,9 @@
       closeMenus();
       var url = d.getAttribute('data-url');
       if (d.getAttribute('data-scope') === 'me') {
-        if (confirm('Delete this message for you? The other person will still see it.')) {
+        if (confirm(T('Delete this message for you? The other person will still see it.'))) {
           post(url, { scope: 'me' }).then(function (res) {
-            if (res.ok) { var n = $('[data-mid="' + res.id + '"]'); if (n) n.remove(); toast('Deleted for you', 'success', { duration: 1600 }); }
+            if (res.ok) { var n = $('[data-mid="' + res.id + '"]'); if (n) n.remove(); toast(T('Deleted for you'), 'success', { duration: 1600 }); }
           });
         }
         return;
@@ -533,25 +646,25 @@
 
   function deleteChoiceDialog(url) {
     var wrap = document.createElement('div');
-    wrap.innerHTML = '<h3 class="modal-title">Delete message</h3>' +
-      '<p class="modal-sub">Remove this message from the conversation?</p>' +
+    wrap.innerHTML = '<h3 class="modal-title">' + T('Delete message') + '</h3>' +
+      '<p class="modal-sub">' + T('Remove this message from the conversation?') + '</p>' +
       '<div class="modal-actions modal-actions--stack">' +
-      '<button class="btn btn--danger btn--block" data-all>Delete for everyone</button>' +
-      '<button class="btn btn--ghost btn--block" data-me>Delete for me</button>' +
-      '<button class="btn btn--ghost btn--block" data-x>Cancel</button></div>';
+      '<button class="btn btn--danger btn--block" data-all>' + T('Delete for everyone') + '</button>' +
+      '<button class="btn btn--ghost btn--block" data-me>' + T('Delete for me') + '</button>' +
+      '<button class="btn btn--ghost btn--block" data-x>' + T('Cancel') + '</button></div>';
     wrap.querySelector('[data-x]').addEventListener('click', closeModal);
     wrap.querySelector('[data-all]').addEventListener('click', function () {
       closeModal();
       post(url, { scope: 'all' }).then(function (res) {
-        if (!res.ok) { toast(res.error || 'Could not delete', 'error'); return; }
+        if (!res.ok) { toast(res.error || T('Could not delete'), 'error'); return; }
         if (res.html) replaceMessage(res.id, res.html);
-        toast('Deleted for everyone', 'success', { duration: 1600 });
+        toast(T('Deleted for everyone'), 'success', { duration: 1600 });
       });
     });
     wrap.querySelector('[data-me]').addEventListener('click', function () {
       closeModal();
       post(url, { scope: 'me' }).then(function (res) {
-        if (res.ok) { var n = $('[data-mid="' + res.id + '"]'); if (n) n.remove(); toast('Deleted for you', 'success', { duration: 1600 }); }
+        if (res.ok) { var n = $('[data-mid="' + res.id + '"]'); if (n) n.remove(); toast(T('Deleted for you'), 'success', { duration: 1600 }); }
       });
     });
     openModal(wrap);
@@ -560,11 +673,11 @@
   /* group management (rename, add, role, remove, leave, photo) */
   function confirmDialog(message, onYes) {
     var wrap = document.createElement('div');
-    wrap.innerHTML = '<h3 class="modal-title">Please confirm</h3>' +
+    wrap.innerHTML = '<h3 class="modal-title">' + T('Please confirm') + '</h3>' +
       '<p class="modal-sub"></p>' +
       '<div class="modal-actions modal-actions--stack">' +
-      '<button class="btn btn--danger btn--block" data-yes>Confirm</button>' +
-      '<button class="btn btn--ghost btn--block" data-no>Cancel</button></div>';
+      '<button class="btn btn--danger btn--block" data-yes>' + T('Confirm') + '</button>' +
+      '<button class="btn btn--ghost btn--block" data-no>' + T('Cancel') + '</button></div>';
     wrap.querySelector('.modal-sub').textContent = message;
     wrap.querySelector('[data-no]').addEventListener('click', closeModal);
     wrap.querySelector('[data-yes]').addEventListener('click', function () { closeModal(); onYes(); });
@@ -575,10 +688,10 @@
     if (!f.matches || !f.matches('[data-group-action]')) return;
     e.preventDefault();
     var go = function () {
-      var t = toast('Saving…', 'loading');
+      var t = toast(T('Saving…'), 'loading');
       post(f.action, new FormData(f)).then(function (res) {
-        if (!res.ok) { t.update(res.error || 'Something went wrong', 'error'); return; }
-        t.update(res.message || 'Done', 'success', { duration: 1400 });
+        if (!res.ok) { t.update(res.error || T('Something went wrong'), 'error'); return; }
+        t.update(res.message || T('Done'), 'success', { duration: 1400 });
         setTimeout(function () { location.href = res.redirect || location.href; }, 320);
       });
     };
@@ -591,7 +704,7 @@
     var f = e.target;
     if (!f.matches('[data-msg-edit-form]')) return;
     e.preventDefault();
-    var t = toast('Saving…', 'loading');
+    var t = toast(T('Saving…'), 'loading');
     var fd0 = new FormData(f);
     var prep = window.EmcE2E ? window.EmcE2E.prepareEdit(f, fd0) : Promise.resolve(fd0);
     prep.then(function (fd) {
@@ -599,15 +712,15 @@
       return post(f.action, fd);
     }).then(function (res) {
       if (!res) return;
-      if (!res.ok || !res.html) { t.update(res.error || 'Could not edit', 'error'); return; }
-      t.update('Message updated', 'success', { duration: 1500 });
+      if (!res.ok || !res.html) { t.update(res.error || T('Could not edit'), 'error'); return; }
+      t.update(T('Message updated'), 'success', { duration: 1500 });
       replaceMessage(res.id, res.html);
     });
   });
 
   function dayLabel(iso) {
     var d = new Date(iso + 'T00:00:00');
-    return d.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+    return DAY(d, { weekday: true });
   }
   function appendMessages(scroll, items) {
     items.forEach(function (it) {
@@ -638,8 +751,8 @@
           img.onload = function () { URL.revokeObjectURL(img.src); };
           chip.appendChild(img);
         } else {
-          var tag = f.type.indexOf('video') === 0 ? 'Video' : f.type.indexOf('audio') === 0 ? 'Audio'
-            : f.type.indexOf('pdf') > -1 ? 'PDF' : 'File';
+          var tag = f.type.indexOf('video') === 0 ? T('Video') : f.type.indexOf('audio') === 0 ? T('Audio')
+            : f.type.indexOf('pdf') > -1 ? 'PDF' : T('File');
           chip.textContent = tag + ' · ' + f.name;
         }
         box.appendChild(chip);
@@ -680,7 +793,7 @@
           seenEl = cScroll.querySelector('[data-seen]');
           if (seenEl) seenEl.remove();
           if (res.seen) {
-            var s = document.createElement('div'); s.className = 'dmt__seen'; s.setAttribute('data-seen', ''); s.textContent = 'Seen';
+            var s = document.createElement('div'); s.className = 'dmt__seen'; s.setAttribute('data-seen', ''); s.textContent = T('Seen');
             cScroll.appendChild(s);
           }
         }
@@ -711,7 +824,7 @@
     var gCount = $('[data-group-count]', groupForm), gBtn = $('[data-group-submit]', groupForm);
     var syncGroup = function () {
       var n = $$('[data-group-check]:checked', groupForm).length;
-      if (gCount) gCount.textContent = n + ' selected';
+      if (gCount) gCount.textContent = T('{0} selected', [n]);
       if (gBtn) gBtn.disabled = n < 1;
     };
     groupForm.addEventListener('change', function (e) {
@@ -728,7 +841,7 @@
       $$('[data-scan-item]', scan).forEach(function (li) { li.classList.add('on'); });
       var b0 = $('[data-scan-bar]', scan); if (b0) b0.style.width = '100%';
       scan.classList.add('is-done');
-      $('[data-scan-label]', scan).textContent = 'No ad tracking on this page';
+      $('[data-scan-label]', scan).textContent = T('No ad tracking on this page');
       return;
     }
 
@@ -743,7 +856,7 @@
       clearTimers();
       scan.classList.remove('is-done');
       scan.classList.add('is-scanning');
-      label.textContent = 'Checking this page for ad tracking';
+      label.textContent = T('Checking this page for ad tracking');
       items.forEach(function (li) { li.classList.remove('on'); });
       bar.style.transition = 'none'; bar.style.width = '0%';
       // force reflow then animate
@@ -754,7 +867,7 @@
       at(2050, function () {
         scan.classList.remove('is-scanning');
         scan.classList.add('is-done');
-        label.textContent = 'No ad tracking on this page';
+        label.textContent = T('No ad tracking on this page');
       });
       at(8500, function () { if (!document.hidden) runScan(); });
     }
@@ -780,10 +893,10 @@
   /* ============ Feed load-more ============ */
   var loadBtn = $('[data-load-more]');
   if (loadBtn) loadBtn.addEventListener('click', function () {
-    loadBtn.disabled = true; loadBtn.textContent = 'Loading…';
+    loadBtn.disabled = true; loadBtn.textContent = T('Loading…');
     getJSON(loadBtn.getAttribute('data-url') + '?before=' + loadBtn.getAttribute('data-next')).then(function (res) {
       if (res.html) { $('[data-stream]').insertAdjacentHTML('beforeend', res.html); rebind(); }
-      if (res.next) { loadBtn.setAttribute('data-next', res.next); loadBtn.disabled = false; loadBtn.textContent = 'Load older posts'; }
+      if (res.next) { loadBtn.setAttribute('data-next', res.next); loadBtn.disabled = false; loadBtn.textContent = T('Load older posts'); }
       else loadBtn.remove();
     });
   });
@@ -812,7 +925,7 @@
         paintBadge('notifications', res.notifications);
         paintBadge('messages', res.messages);
         if (prevMsg >= 0 && res.messages > prevMsg && !/^\/messages/.test(location.pathname)) {
-          toast('New message', 'info', { duration: 2500 });
+          toast(T('New message'), 'info', { duration: 2500 });
         }
         prevMsg = res.messages;
       });
@@ -827,7 +940,7 @@
     $$('[data-autosave-hide]', form).forEach(function (b) { b.hidden = true; });
     form.addEventListener('change', function () {
       post(form.action, new FormData(form)).then(function (res) {
-        toast(res.ok ? (res.message || 'Saved') : (res.error || 'Could not save'), res.ok ? 'success' : 'error', { duration: 1600 });
+        toast(res.ok ? (res.message || T('Saved')) : (res.error || T('Could not save')), res.ok ? 'success' : 'error', { duration: 1600 });
       });
     });
   });
@@ -877,18 +990,18 @@
       lastVal = v;
       if (!v) { setStatus('', ''); return; }
       if (!/^[A-Za-z0-9_]{3,30}$/.test(v)) {
-        setStatus('bad', v.length < 3 ? 'At least 3 characters' : 'Letters, numbers and underscores only');
+        setStatus('bad', v.length < 3 ? T('At least 3 characters') : T('Letters, numbers and underscores only'));
         return;
       }
-      setStatus('wait', 'Checking…');
+      setStatus('wait', T('Checking…'));
       getJSON('/x/username-available?u=' + encodeURIComponent(v)).then(function (res) {
         if (uInput.value.trim() !== v) return;
-        if (!res.ok) { setStatus('bad', res.error || 'Try again'); return; }
-        setStatus(res.available ? 'ok' : 'bad', res.reason || (res.available ? 'Available' : 'Taken'));
+        if (!res.ok) { setStatus('bad', res.error || T('Try again')); return; }
+        setStatus(res.available ? 'ok' : 'bad', res.reason || (res.available ? T('Available') : T('Taken')));
       });
     }
     if (uInput) {
-      uInput.addEventListener('input', function () { clearTimeout(ut); setStatus('wait', 'Checking…'); ut = setTimeout(checkUsername, 320); });
+      uInput.addEventListener('input', function () { clearTimeout(ut); setStatus('wait', T('Checking…')); ut = setTimeout(checkUsername, 320); });
       checkUsername(true);
     }
 

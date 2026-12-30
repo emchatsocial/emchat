@@ -287,18 +287,18 @@ final class Messaging
         );
     }
 
-    public static function messages(int $conversationId, int $limit = 100, int $afterId = 0, int $viewerId = 0): array
+    public static function messages(int $conversationId, int $limit = 100, int $afterId = 0, int $viewerId = 0, int $beforeId = 0): array
     {
         $rows = App::db()->all(
             "SELECT m.*, u.username, u.display_name, u.avatar_path
              FROM messages m JOIN users u ON u.id = m.sender_id
-             WHERE m.conversation_id = ? AND m.id > ?
+             WHERE m.conversation_id = ? AND m.id > ? AND (? = 0 OR m.id < ?)
                AND m.id NOT IN (SELECT message_id FROM message_hides WHERE user_id = ?)
                AND m.created_at > COALESCE(
                      (SELECT cleared_at FROM conversation_participants WHERE conversation_id = m.conversation_id AND user_id = ?),
                      '1000-01-01 00:00:00')
              ORDER BY m.id DESC LIMIT ?",
-            [$conversationId, $afterId, $viewerId, $viewerId, $limit]
+            [$conversationId, $afterId, $beforeId, $beforeId, $viewerId, $viewerId, $limit]
         );
         return self::hydrate($rows);
     }

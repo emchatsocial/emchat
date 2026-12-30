@@ -43,7 +43,7 @@ $config = require EMCHAT_APP_DIR . '/bootstrap.php';
 use App\Router;
 
 $router = new Router();
-require EMCHAT_APP_DIR . '/routes.php';
+require EMCHAT_APP_DIR . (App\Request::isApi() ? '/api-routes.php' : '/routes.php');
 
 // Clear one-shot old-input after it has been shown once.
 register_shutdown_function(static function (): void {
@@ -57,6 +57,9 @@ try {
 } catch (\Throwable $e) {
     error_log('[EMChat] ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
     http_response_code(500);
+    if (App\Request::isApi()) {
+        json_response(['ok' => false, 'error' => t('Something went wrong.')], 500);
+    }
     if (!empty($config['debug'])) {
         header('Content-Type: text/plain; charset=utf-8');
         echo $e . "\n";

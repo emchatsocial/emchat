@@ -12,6 +12,9 @@ final class Image
 {
     public const ERR_NONE = 0;
 
+    /** Never ask the server for more than this to open one photo (about 75 megapixels). */
+    private const MAX_MEMORY = 320 * 1024 * 1024;
+
     /**
      * @return array{path:string,width:int,height:int}|array{error:string}
      */
@@ -24,25 +27,28 @@ final class Image
         $destDir = rtrim((string) App::config('media_path'), '/') . '/' . $subdir;
 
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-            return ['error' => 'Upload failed.'];
+            return ['error' => t('Upload failed.')];
         }
         if (!is_uploaded_file($file['tmp_name']) && !is_file($file['tmp_name'])) {
-            return ['error' => 'Invalid upload.'];
+            return ['error' => t('Invalid upload.')];
         }
         $maxBytes = (int) App::config('max_upload_bytes', 8 * 1024 * 1024);
         if (($file['size'] ?? 0) > $maxBytes) {
-            return ['error' => 'Image is larger than ' . round($maxBytes / 1048576) . ' MB.'];
+            return ['error' => t('Image is larger than {0} MB.', [(int) round($maxBytes / 1048576)])];
         }
         if (!function_exists('gd_info')) {
-            return ['error' => 'Server is missing the GD image library.'];
+            return ['error' => t('Server is missing the GD image library.')];
         }
 
         $info = @getimagesize($file['tmp_name']);
         if ($info === false) {
-            return ['error' => 'That file is not a valid image.'];
+            return ['error' => t('That file is not a valid image.')];
         }
         [$w, $h] = $info;
         $type = $info[2];
+        if (!self::makeRoom((int) $w, (int) $h)) {
+            return ['error' => t('That photo is too large. Please choose a smaller one.')];
+        }
 
         $src = match ($type) {
             IMAGETYPE_JPEG => @imagecreatefromjpeg($file['tmp_name']),
@@ -52,15 +58,15 @@ final class Image
             default        => null,
         };
         if (!$src) {
-            return ['error' => 'Unsupported image format (use JPEG, PNG, GIF or WebP).'];
+            return ['error' => t('Unsupported image format (use JPEG, PNG, GIF or WebP).')];
         }
 
+        // Square photos use the middle of the picture, read straight from the original (no second full-size copy).
+        $sx = $sy = 0;
         if ($square !== null) {
             $side = min($w, $h);
-            $crop = imagecreatetruecolor($side, $side);
-            imagecopy($crop, $src, 0, 0, (int) (($w - $side) / 2), (int) (($h - $side) / 2), $side, $side);
-            imagedestroy($src);
-            $src = $crop;
+            $sx = (int) (($w - $side) / 2);
+            $sy = (int) (($h - $side) / 2);
             $w = $h = $side;
             $maxEdge = $square;
         }
@@ -72,7 +78,7 @@ final class Image
         $dst = imagecreatetruecolor($nw, $nh);
         imagealphablending($dst, false);
         imagesavealpha($dst, true);
-        imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
+        imagecopyresampled($dst, $src, 0, 0, $sx, $sy, $nw, $nh, $w, $h);
         imagedestroy($src);
 
         $hasAlpha = in_array($type, [IMAGETYPE_PNG, IMAGETYPE_WEBP, IMAGETYPE_GIF], true);
@@ -85,8 +91,25 @@ final class Image
         imagedestroy($dst);
 
         if (!$ok) {
-            return ['error' => 'Could not save the processed image.'];
+            return ['error' => t('Could not save the processed image.')];
         }
         return ['path' => $name, 'width' => $nw, 'height' => $nh];
+    }
+
+    /**
+     * An open photo takes 4 bytes per pixel, so a 48-megapixel phone photo needs
+     * more than the usual limit. Ask for enough first: running out halfway can't
+     * be caught and would only show the visitor a crash.
+     */
+    private static function makeRoom(int $w, int $h): bool
+    {
+        $need = memory_get_usage(true) + $w * $h * 4 + 24 * 1024 * 1024;
+        $setting = trim((string) ini_get('memory_limit'));
+        $unit = ['k' => 1024, 'm' => 1024 ** 2, 'g' => 1024 ** 3][strtolower(substr($setting, -1))] ?? 1;
+        $limit = (int) $setting * $unit;
+        if ($limit <= 0 || $need <= $limit) {
+            return true;
+        }
+        return $need <= self::MAX_MEMORY && @ini_set('memory_limit', (string) $need) !== false;
     }
 }

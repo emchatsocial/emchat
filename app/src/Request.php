@@ -42,8 +42,17 @@ final class Request
         return $value !== null && $value !== '' ? (int) $value : $default;
     }
 
+    /** A request from the mobile app (see app/api-routes.php). */
+    public static function isApi(): bool
+    {
+        return str_starts_with(self::path() . '/', '/api/');
+    }
+
     public static function wantsJson(): bool
     {
+        if (self::isApi()) {
+            return true;
+        }
         $accept = $_SERVER['HTTP_ACCEPT'] ?? '';
         $xrw = $_SERVER['HTTP_X_REQUESTED_WITH'] ?? '';
         return str_contains($accept, 'application/json')

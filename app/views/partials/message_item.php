@@ -10,7 +10,7 @@ if (($m['kind'] ?? 'text') === 'system'):
     ?>
     <div class="msg-system" data-mid="<?= (int) $m['id'] ?>" data-created="<?= $created ?>"
          data-day="<?= e(date('Y-m-d', $created)) ?>">
-      <span><?= e(trim($who . ' ' . (string) $m['body'])) ?></span>
+      <span><?= e(trim($who . ' ' . group_notice((string) $m['body']))) ?></span>
     </div>
     <?php return; endif;
 
@@ -45,28 +45,28 @@ if ($runEnd)    $cls .= ' msg--run-end';
 
   <?php if (!$deleted): ?>
     <details class="msg__menu">
-      <summary aria-label="Message options"><?= icon('more', '', 18) ?></summary>
+      <summary aria-label="<?= t('Message options') ?>"><?= icon('more', '', 18) ?></summary>
       <div class="menu">
         <button class="menu__item" type="button" data-msg-reply
                 data-name="<?= e($m['display_name']) ?>"
-                data-snippet="<?= e($isE2e ? 'Encrypted message' : mb_strimwidth($plain !== '' ? $plain : ($images ? 'Photo' : 'Attachment'), 0, 90, '…')) ?>"><?= icon('reply') ?> Reply</button>
+                data-snippet="<?= e($isE2e ? t('Encrypted message') : mb_strimwidth($plain !== '' ? $plain : ($images ? t('Photo') : t('Attachment')), 0, 90, '…')) ?>"><?= icon('reply') ?> <?= t('Reply') ?></button>
         <?php if ($hasText): ?>
-          <button class="menu__item" type="button" data-copy="<?= $isE2e ? '' : e($m['body']) ?>"<?= $isE2e ? ' data-e2e-copy' : '' ?>><?= icon('copy') ?> Copy</button>
+          <button class="menu__item" type="button" data-copy="<?= $isE2e ? '' : e($m['body']) ?>"<?= $isE2e ? ' data-e2e-copy' : '' ?>><?= icon('copy') ?> <?= t('Copy') ?></button>
         <?php endif; ?>
         <?php if ($canEdit): ?>
-          <button class="menu__item" type="button" data-msg-edit><?= icon('pencil') ?> Edit</button>
+          <button class="menu__item" type="button" data-msg-edit><?= icon('pencil') ?> <?= t('Edit') ?></button>
         <?php endif; ?>
         <?php if ($mine): ?>
           <button class="menu__item menu__item--danger" type="button"
                   data-msg-delete data-scope="choice"
-                  data-url="<?= e(url("/messages/{$cid}/m/{$m['id']}/delete")) ?>"><?= icon('trash') ?> Unsend</button>
+                  data-url="<?= e(url("/messages/{$cid}/m/{$m['id']}/delete")) ?>"><?= icon('trash') ?> <?= t('Unsend') ?></button>
         <?php else: ?>
           <button class="menu__item menu__item--danger" type="button"
                   data-msg-delete data-scope="me"
-                  data-url="<?= e(url("/messages/{$cid}/m/{$m['id']}/delete")) ?>"><?= icon('trash') ?> Delete</button>
+                  data-url="<?= e(url("/messages/{$cid}/m/{$m['id']}/delete")) ?>"><?= icon('trash') ?> <?= t('Delete') ?></button>
           <form method="post" action="<?= e(url("/messages/{$cid}/m/{$m['id']}/report")) ?>" data-ajax="report" data-report-label="message"<?= $isE2e ? ' data-e2e-report' : '' ?>>
             <?= csrf_field() ?><input type="hidden" name="reason" value="other">
-            <button class="menu__item menu__item--danger" type="submit"><?= icon('flag') ?> Report</button>
+            <button class="menu__item menu__item--danger" type="submit"><?= icon('flag') ?> <?= t('Report') ?></button>
           </form>
         <?php endif; ?>
       </div>
@@ -89,19 +89,19 @@ if ($runEnd)    $cls .= ' msg--run-end';
         <span class="msg__replyto-name"><?= e($reply['display_name']) ?></span>
         <?php if ($replyE2e): ?>
         <span class="msg__replyto-text" data-e2e="<?= e($reply['body']) ?>" data-e2e-cid="<?= (int) $reply['conversation_id'] ?>"
-              data-e2e-sender="<?= (int) $reply['sender_id'] ?>" data-e2e-short>🔒 Encrypted message</span>
+              data-e2e-sender="<?= (int) $reply['sender_id'] ?>" data-e2e-short><?= t('Encrypted message') ?></span>
         <?php else: ?>
-        <span class="msg__replyto-text"><?= $reply['deleted_at'] ? '<em>original message deleted</em>' : e(mb_strimwidth(trim((string) $reply['body']), 0, 90, '…')) ?></span>
+        <span class="msg__replyto-text"><?= $reply['deleted_at'] ? t('<em>original message deleted</em>') : e(mb_strimwidth(trim((string) $reply['body']), 0, 90, '…')) ?></span>
         <?php endif; ?>
       </div>
     <?php endif; ?>
 
     <?php if ($deleted): ?>
-      <div class="msg__bubble msg__bubble--gone"><?= $mine ? 'You unsent a message' : 'This message was deleted' ?></div>
+      <div class="msg__bubble msg__bubble--gone"><?= $mine ? t('You unsent a message') : t('This message was deleted') ?></div>
     <?php else: ?>
       <?php if ($e2eAtt): ?>
         <div class="msg__e2e-att" data-e2e-att="<?= e(json_encode($e2eAtt)) ?>">
-          <?php foreach ($e2eAtt as $_): ?><span class="msg__e2e-loading">🔒 Encrypted attachment</span><?php endforeach; ?>
+          <?php foreach ($e2eAtt as $_): ?><span class="msg__e2e-loading"><?= t('Encrypted attachment') ?></span><?php endforeach; ?>
         </div>
       <?php endif; ?>
       <?php if ($images): ?>
@@ -135,7 +135,7 @@ if ($runEnd)    $cls .= ' msg--run-end';
       <?php if ($hasText): ?>
         <?php if ($isE2e): ?>
           <div class="msg__bubble msg__bubble--e2e" data-msg-body data-e2e="<?= e($m['body']) ?>"
-               data-e2e-cid="<?= $cid ?>" data-e2e-sender="<?= (int) $m['sender_id'] ?>"><span class="e2e-pending">🔒 Encrypted message</span></div>
+               data-e2e-cid="<?= $cid ?>" data-e2e-sender="<?= (int) $m['sender_id'] ?>"><span class="e2e-pending"><?= t('Encrypted message') ?></span></div>
         <?php else: ?>
           <div class="msg__bubble" data-msg-body><?= rich_text($m['body']) ?></div>
         <?php endif; ?>
@@ -146,8 +146,8 @@ if ($runEnd)    $cls .= ' msg--run-end';
           <?= csrf_field() ?>
           <textarea name="body" rows="1" data-autogrow<?= $isE2e ? ' data-e2e-fill' : '' ?>><?= $isE2e ? '' : e($m['body']) ?></textarea>
           <div class="msg__edit-actions">
-            <button class="btn btn--ghost btn--sm" type="button" data-msg-edit-cancel>Cancel</button>
-            <button class="btn btn--primary btn--sm" type="submit">Save</button>
+            <button class="btn btn--ghost btn--sm" type="button" data-msg-edit-cancel><?= t('Cancel') ?></button>
+            <button class="btn btn--primary btn--sm" type="submit"><?= t('Save') ?></button>
           </div>
         </form>
       <?php endif; ?>
@@ -155,6 +155,6 @@ if ($runEnd)    $cls .= ' msg--run-end';
   </div>
 
   <time class="msg__time" datetime="<?= e(date('c', $created)) ?>">
-    <?php if ($isE2e): ?><span class="msg__lock" title="End-to-end encrypted">🔒</span> <?php endif; ?><?= e(date('g:i A', $created)) ?><?php if ($edited): ?> &middot; Edited<?php endif; ?>
+    <?php if ($isE2e): ?><span class="msg__lock" title="<?= t('End-to-end encrypted') ?>"><?= icon('lock', '', 12) ?></span> <?php endif; ?><?= e(nice_date('g:i A', $created)) ?><?php if ($edited): ?> <?= t('&middot; Edited') ?><?php endif; ?>
   </time>
 </div>

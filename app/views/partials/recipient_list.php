@@ -1,6 +1,6 @@
 <?php /** @var array $people */ ?>
 <?php if (!$people): ?>
-  <p class="muted explore__none">No people found. Follow someone first, or search by handle.</p>
+  <p class="muted explore__none"><?= t('No people found. Follow someone first, or search by handle.') ?></p>
 <?php else: ?>
   <div class="urow-list">
     <?php foreach ($people as $p): ?>
@@ -12,7 +12,7 @@
             <span class="urow__handle">@<?= e($p['username']) ?></span>
           </span>
         </span>
-        <span class="urow__action chip chip--soft">Message</span>
+        <span class="urow__action chip chip--soft"><?= t('Message') ?></span>
       </a>
     <?php endforeach; ?>
   </div>

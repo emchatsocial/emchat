@@ -2,19 +2,23 @@
   <h1>Transparency</h1>
   <p class="prose__lede">This page summarises how EMChat Media handles your data, how the feed works and how the service is run, with references you can check for yourself.</p>
 
-  <h2>Data practices</h2>
+  <h2 id="data">Data practices</h2>
   <ul>
     <li>We do not show ads on EMChat Media or use advertising SDKs. Google Analytics is used only to measure visits and page popularity. We advertise EMChat Media on Google, and on our public pages Google Ads cookies measure those ads only if you accept them.</li>
     <li>We do not sell, rent or share your personal information.</li>
-    <li>We do not carry out behavioural profiling. We do not scan messages, and private messages are never read for advertising or used to train models.</li>
+    <li>We do not carry out behavioural profiling. We do not scan messages, and private messages are never read for advertising or used to train models. EMChat Media has no AI features.</li>
   </ul>
 
-  <h2>End-to-end encrypted messages</h2>
+  <h2 id="signing-up">What we ask for when you sign up</h2>
+  <p>An email address and a username are the only things required. We do not ask for a phone number, a date of birth, an identity document, a selfie or a face scan, and we do not ask for access to your contacts. There are no passwords.</p>
+  <p>This does not change after you join. We never ask for an identity document, a selfie, a face scan or a date of birth, at any time or for any feature of EMChat Media.</p>
+
+  <h2 id="encryption">End-to-end encrypted messages</h2>
   <p>Since November 15, 2026, direct messages are end-to-end encrypted by default, including group chats and the photos, videos and files sent in them. They are encrypted in your browser before they are sent, and only the people in the conversation can decrypt them. Our servers store only the encrypted version.</p>
   <ul>
     <li>Each user has a key pair created in their browser. Messages use a new random key, which is shared with each participant using their public key (elliptic-curve Diffie-Hellman with AES-256-GCM encryption).</li>
     <li>Photos are re-encoded in your browser before they are encrypted, removing location and other metadata.</li>
-    <li>An optional backup PIN lets you restore your keys after clearing your browser or on a new browser. The backup is encrypted in your browser with that PIN, and we never receive the PIN.</li>
+    <li>A backup PIN, chosen when you sign up, lets you restore your keys after clearing your browser or on a new browser. Members who joined before December 29, 2026 can set one in Settings. The backup is encrypted in your browser with that PIN, and we never receive the PIN.</li>
     <li>A conversation is encrypted once everyone in it has opened EMChat Media since encryption was introduced. Messages sent earlier are not encrypted.</li>
     <li>When you report an encrypted message, your browser shares its text with us so we can review it.</li>
   </ul>
@@ -34,7 +38,7 @@
     <li>Private accounts, post visibility and follower approval are enforced on the server, not only hidden in the interface.</li>
   </ul>
 
-  <h2>Source code</h2>
+  <h2 id="source">Source code</h2>
   <p>EMChat Media's source code is publicly available so that our privacy commitments can be independently verified. The code is source-available rather than open source: you may read it, learn from it and run it for personal or noncommercial purposes, but commercial use requires permission. The full terms are set out in the <a href="https://github.com/emchatsocial/emchat" rel="noopener">repository</a> and its licence.</p>
 
   <h2>Funding</h2>

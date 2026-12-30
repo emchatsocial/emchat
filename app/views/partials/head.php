@@ -2,7 +2,7 @@
 /** @var array $meta */
 $m = ($meta ?? []) + [
     'title'       => config('app_name'),
-    'description' => config('app_tagline'),
+    'description' => t((string) config('app_tagline')),
     'canonical'   => url('/'),
     'robots'      => 'index,follow',
     'og_image'    => url('/assets/img/og-default.png?v=3'),
@@ -10,6 +10,7 @@ $m = ($meta ?? []) + [
     'jsonld'      => null,
 ];
 $user = current_user();
+$js = static fn (string $text): string => json_encode(t($text), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE);
 ?>
 <!-- Google tag (gtag.js) -->
 <script async nonce="<?= e(csp_nonce()) ?>" src="https://www.googletagmanager.com/gtag/js?id=G-GCB737L718"></script>
@@ -49,11 +50,13 @@ $user = current_user();
   function bar() {
     var old = document.getElementById('cookie-bar'); if (old) old.remove();
     var el = document.createElement('div'); el.id = 'cookie-bar'; el.className = 'cookie-bar';
-    el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Cookie choice');
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-labelledby', 'cookie-bar-title');
+    var h = document.createElement('strong'); h.id = 'cookie-bar-title'; h.className = 'cookie-bar__title';
+    h.textContent = <?= $js('We use cookies') ?>;
     var p = document.createElement('p');
-    p.innerHTML = 'Can we use Google Ads cookies on our public pages? They show us whether our ads on Google bring people to EMChat. You won\u2019t see ads on EMChat either way. <a href="/privacy#cookies">Learn more</a>';
+    p.innerHTML = <?= $js('We use cookies to analyse traffic and measure our advertising. Advertising cookies are only set if you accept them. See our <a href="/privacy#cookies">Privacy Policy</a>.') ?>;
     var row = document.createElement('div'); row.className = 'cookie-bar__btns';
-    [['Decline', 'no'], ['Accept', 'yes']].forEach(function (b) {
+    [[<?= $js('Decline') ?>, 'no'], [<?= $js('Accept') ?>, 'yes']].forEach(function (b) {
       var btn = document.createElement('button'); btn.type = 'button';
       btn.className = 'btn btn--sm ' + (b[1] === 'yes' ? 'btn--primary' : 'btn--ghost'); btn.textContent = b[0];
       btn.addEventListener('click', function () {
@@ -63,7 +66,7 @@ $user = current_user();
       });
       row.appendChild(btn);
     });
-    el.appendChild(p); el.appendChild(row); document.body.appendChild(el);
+    el.appendChild(h); el.appendChild(p); el.appendChild(row); document.body.appendChild(el);
   }
   if (choice() === 'yes') load();
   document.addEventListener('DOMContentLoaded', function () { if (choice() === null) bar(); });
@@ -107,14 +110,21 @@ $user = current_user();
 <meta name="twitter:image" content="<?= e($m['og_image']) ?>">
 
 <link rel="preload" href="/assets/fonts/Michroma.woff2?v=1" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/fonts/Bricolage.woff2?v=1" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/fonts/Hanken.woff2?v=1" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/css/app.css?v=109" as="style">
-<link rel="stylesheet" href="/assets/css/app.css?v=109">
+<link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/css/app.css?v=118" as="style">
+<link rel="stylesheet" href="/assets/css/app.css?v=118">
+<link rel="stylesheet" href="/assets/css/ui.css?v=16">
 <script nonce="<?= e(csp_nonce()) ?>">
-(function(){var d=document.documentElement;try{var t=localStorage.getItem('emc-theme');d.dataset.theme=(t==='light'||t==='dark')?t:'dark';}catch(e){d.dataset.theme='dark';}
+(function(){var d=document.documentElement;try{var t=localStorage.getItem('emc-theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';d.dataset.theme=(t==='light'||t==='dark')?t:'dark';var z=localStorage.getItem('emc-size');if(z==='s'||z==='l')d.dataset.size=z;}catch(e){d.dataset.theme='dark';}
 try{d.classList.add('js');}catch(e){}})();
+<?php /* The scripts' own text in the visitor's language: T('Saved'), T('{0} selected', [3]).
+   DAY() writes a date with the names from the language file, because browsers do not know every language. */ ?>
+window.T=function(s,v){var w=window.EMC_WORDS,o=(w&&w[s])||s;return v?o.replace(/\{(\w+)\}/g,function(m,k){return k in v?v[k]:m;}):o;};
+window.DAY=function(d,o){var w=window.EMC_WORDS,n=w&&w.dates;if(!n)return d.toLocaleDateString('en',{month:'short',day:'numeric',year:o.year?'numeric':undefined,weekday:o.weekday?'long':undefined});return(o.weekday?n.days[(d.getDay()+6)%7]+', ':'')+d.getDate()+n.dot+' '+n.short[d.getMonth()]+(o.year?' '+d.getFullYear():'');};
 </script>
+<?php if (\App\Lang::current() !== 'en'): ?>
+<script src="/assets/js/lang/<?= e(\App\Lang::current()) ?>.js?v=5" defer></script>
+<?php endif; ?>
 <?php if (!empty($m['jsonld'])): ?>
 <script type="application/ld+json"><?= str_replace('</', '<\/', $m['jsonld']) /* pre-encoded JSON; escape </ so user text (bio, post body, ...) can never close this tag early */ ?></script>
 <?php endif; ?>

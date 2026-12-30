@@ -18,7 +18,7 @@ final class MessageController extends Controller
     {
         $user = require_login();
         $this->render('messages/index', [
-            'meta'    => $this->meta(['title' => 'Messages · ' . config('app_name'), 'robots' => 'noindex,nofollow']),
+            'meta'    => $this->meta(['title' => t('Messages') . ' · ' . config('app_name'), 'robots' => 'noindex,nofollow']),
             'threads' => Messaging::inbox((int) $user['id']),
             'active'  => null,
         ]);
@@ -29,7 +29,7 @@ final class MessageController extends Controller
         $user = require_login();
         $uid  = (int) $user['id'];
         $this->render('messages/requests', [
-            'meta'    => $this->meta(['title' => 'Message requests · ' . config('app_name'), 'robots' => 'noindex,nofollow']),
+            'meta'    => $this->meta(['title' => t('Message requests') . ' · ' . config('app_name'), 'robots' => 'noindex,nofollow']),
             'threads' => Messaging::inbox($uid),
             'requests' => Messaging::requests($uid),
             'active'  => 'requests',
@@ -43,12 +43,12 @@ final class MessageController extends Controller
         $uid  = (int) $user['id'];
         $cid  = (int) $params['id'];
         if (!Messaging::acceptRequest($cid, $uid)) {
-            $this->fail('That request is no longer available.');
+            $this->fail(t('That request is no longer available.'));
         }
         if (Request::wantsJson()) {
-            json_response(['ok' => true, 'message' => 'Request accepted', 'redirect' => url('/messages/' . $cid)]);
+            json_response(['ok' => true, 'message' => t('Request accepted'), 'redirect' => url('/messages/' . $cid)]);
         }
-        flash('Message request accepted.', 'success');
+        flash(t('Message request accepted.'), 'success');
         redirect('/messages/' . $cid);
     }
 
@@ -59,12 +59,12 @@ final class MessageController extends Controller
         $uid  = (int) $user['id'];
         $cid  = (int) $params['id'];
         if (!Messaging::declineRequest($cid, $uid)) {
-            $this->fail('That request is no longer available.');
+            $this->fail(t('That request is no longer available.'));
         }
         if (Request::wantsJson()) {
-            json_response(['ok' => true, 'message' => 'Request deleted', 'redirect' => url('/messages/requests')]);
+            json_response(['ok' => true, 'message' => t('Request deleted'), 'redirect' => url('/messages/requests')]);
         }
-        flash('Message request deleted.', 'success');
+        flash(t('Message request deleted.'), 'success');
         redirect('/messages/requests');
     }
 
@@ -75,12 +75,12 @@ final class MessageController extends Controller
         $uid  = (int) $user['id'];
         $cid  = (int) $params['id'];
         if (!Messaging::clearChat($cid, $uid)) {
-            $this->fail('This conversation is unavailable.');
+            $this->fail(t('This conversation is unavailable.'));
         }
         if (Request::wantsJson()) {
-            json_response(['ok' => true, 'message' => 'Chat deleted', 'redirect' => url('/messages')]);
+            json_response(['ok' => true, 'message' => t('Chat deleted'), 'redirect' => url('/messages')]);
         }
-        flash('Chat deleted.', 'success');
+        flash(t('Chat deleted.'), 'success');
         redirect('/messages');
     }
 
@@ -97,7 +97,7 @@ final class MessageController extends Controller
             ]);
         }
         $this->render('messages/new', [
-            'meta'    => $this->meta(['title' => 'New message · ' . config('app_name'), 'robots' => 'noindex']),
+            'meta'    => $this->meta(['title' => t('New message') . ' · ' . config('app_name'), 'robots' => 'noindex']),
             'threads' => Messaging::inbox((int) $user['id']),
             'people'  => $people,
             'query'   => $q,
@@ -114,7 +114,7 @@ final class MessageController extends Controller
         }
         $cid = Messaging::conversationWith((int) $user['id'], (int) $other['id']);
         if (!$cid) {
-            flash('You can\'t message that account.', 'error');
+            flash(t('You can\'t message that account.'), 'error');
             redirect('/@' . $other['username']);
         }
         redirect("/messages/{$cid}");
@@ -176,8 +176,8 @@ final class MessageController extends Controller
         $seenAt = (!$isGroup && !$isRequest) ? Messaging::readReceipt($cid, $uid) : null;
 
         $title = $isGroup
-            ? (($group['title'] ?? 'Group') . ' · ' . config('app_name'))
-            : ('Chat with @' . ($other['username'] ?? '') . ' · ' . config('app_name'));
+            ? (($group['title'] ?? t('Group')) . ' · ' . config('app_name'))
+            : (t('Chat with @{0}', [$other['username'] ?? '']) . ' · ' . config('app_name'));
 
         $this->render('messages/thread', [
             'meta'     => $this->meta(['title' => $title, 'robots' => 'noindex,nofollow']),
@@ -203,7 +203,7 @@ final class MessageController extends Controller
         $user = require_login();
         $people = Messaging::searchRecipients((int) $user['id'], '', 50);
         $this->render('messages/new_group', [
-            'meta'    => $this->meta(['title' => 'New group · ' . config('app_name'), 'robots' => 'noindex']),
+            'meta'    => $this->meta(['title' => t('New group') . ' · ' . config('app_name'), 'robots' => 'noindex']),
             'threads' => Messaging::inbox((int) $user['id']),
             'people'  => $people,
             'active'  => 'new',
@@ -215,18 +215,19 @@ final class MessageController extends Controller
         $this->verifyCsrf();
         $user = require_login();
         $uid  = (int) $user['id'];
+        $this->throttle('group', 10, 3600, '/messages');
 
         $title   = trim((string) Request::input('title', ''));
         $members = (array) Request::raw('members', []);
         $members = array_slice(array_filter(array_map('intval', $members), fn ($x) => $x > 0), 0, 50);
 
         if (count($members) < 1) {
-            $this->fail('Add at least one other person to the group.');
+            $this->fail(t('Add at least one other person to the group.'));
         }
 
         $cid = Messaging::createGroup($uid, $title, $members);
         if (Request::wantsJson()) {
-            json_response(['ok' => true, 'redirect' => url('/messages/' . $cid)]);
+            json_response(['ok' => true, 'id' => $cid, 'redirect' => url('/messages/' . $cid)]);
         }
         redirect('/messages/' . $cid);
     }
@@ -247,7 +248,7 @@ final class MessageController extends Controller
         $addable = $isAdmin ? $this->addableTo($cid, $uid) : [];
 
         $this->render('messages/group_info', [
-            'meta'     => $this->meta(['title' => ($group['title'] ?: 'Group') . ' · ' . config('app_name'), 'robots' => 'noindex,nofollow']),
+            'meta'     => $this->meta(['title' => ($group['title'] ?: t('Group')) . ' · ' . config('app_name'), 'robots' => 'noindex,nofollow']),
             'threads'  => Messaging::inbox($uid),
             'group'    => $group,
             'members'  => $members,
@@ -275,13 +276,13 @@ final class MessageController extends Controller
 
         $ids = array_filter(array_map('intval', (array) Request::raw('members', [])), fn ($x) => $x > 0);
         if (!$ids) {
-            $this->fail('Pick someone to add.');
+            $this->fail(t('Pick someone to add.'));
         }
         $n = Messaging::addMembers($cid, $uid, $ids);
         if (!$n) {
-            $this->fail('Only group admins can add people.');
+            $this->fail(t('Only group admins can add people.'));
         }
-        $this->groupDone($cid, $n === 1 ? 'Added 1 person.' : "Added {$n} people.");
+        $this->groupDone($cid, $n === 1 ? t('Added 1 person.') : t('Added {0} people.', [$n]));
     }
 
     public function removeMember(array $params): void
@@ -290,9 +291,9 @@ final class MessageController extends Controller
         $user = require_login();
         $cid  = (int) $params['cid'];
         if (!Messaging::removeMember($cid, (int) $user['id'], (int) $params['uid'])) {
-            $this->fail('Only group admins can remove people.');
+            $this->fail(t('Only group admins can remove people.'));
         }
-        $this->groupDone($cid, 'Member removed.');
+        $this->groupDone($cid, t('Member removed.'));
     }
 
     public function setRole(array $params): void
@@ -302,9 +303,9 @@ final class MessageController extends Controller
         $cid  = (int) $params['cid'];
         $role = Request::input('role') === 'admin' ? 'admin' : 'member';
         if (!Messaging::setRole($cid, (int) $user['id'], (int) $params['uid'], $role)) {
-            $this->fail('Only group admins can change roles.');
+            $this->fail(t('Only group admins can change roles.'));
         }
-        $this->groupDone($cid, $role === 'admin' ? 'Now an admin.' : 'Admin removed.');
+        $this->groupDone($cid, $role === 'admin' ? t('Now an admin.') : t('Admin removed.'));
     }
 
     public function renameGroup(array $params): void
@@ -313,9 +314,9 @@ final class MessageController extends Controller
         $user = require_login();
         $cid  = (int) $params['cid'];
         if (!Messaging::renameGroup($cid, (int) $user['id'], (string) Request::input('title', ''))) {
-            $this->fail('Only group admins can rename the group.');
+            $this->fail(t('Only group admins can rename the group.'));
         }
-        $this->groupDone($cid, 'Group name updated.');
+        $this->groupDone($cid, t('Group name updated.'));
     }
 
     /** Success response for a group-management action: JSON for AJAX, redirect otherwise. */
@@ -334,18 +335,18 @@ final class MessageController extends Controller
         $user = require_login();
         $cid  = (int) $params['cid'];
         if (!Messaging::isAdmin($cid, (int) $user['id'])) {
-            $this->fail('Only group admins can change the photo.');
+            $this->fail(t('Only group admins can change the photo.'));
         }
         $file = $_FILES['photo'] ?? null;
         if (!$file || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-            $this->fail('Choose an image.');
+            $this->fail(t('Choose an image.'));
         }
         $res = \App\Image::process($file, 'groups', 512, 512);
         if (isset($res['error'])) {
             $this->fail($res['error']);
         }
         Messaging::setGroupPhoto($cid, (int) $user['id'], $res['path']);
-        $this->groupDone($cid, 'Group photo updated.');
+        $this->groupDone($cid, t('Group photo updated.'));
     }
 
     public function leaveGroup(array $params): void
@@ -354,12 +355,12 @@ final class MessageController extends Controller
         $user = require_login();
         $cid  = (int) $params['cid'];
         if (!Messaging::leaveGroup($cid, (int) $user['id'])) {
-            $this->fail('You are not in that group.');
+            $this->fail(t('You are not in that group.'));
         }
         if (Request::wantsJson()) {
-            json_response(['ok' => true, 'message' => 'You left the group.', 'redirect' => url('/messages')]);
+            json_response(['ok' => true, 'message' => t('You left the group.'), 'redirect' => url('/messages')]);
         }
-        flash('You left the group.', 'success');
+        flash(t('You left the group.'), 'success');
         redirect('/messages');
     }
 
@@ -371,15 +372,15 @@ final class MessageController extends Controller
         $cid = (int) $params['id'];
 
         if (!Messaging::isParticipant($cid, $uid)) {
-            $this->fail('This conversation is unavailable.');
+            $this->fail(t('This conversation is unavailable.'));
         }
         if (!Messaging::isGroup($cid)) {
             $other = Messaging::other($cid, $uid);
             if ($other && $other['suspended_at'] !== null) {
-                $this->fail('You can\'t send messages to this account right now.');
+                $this->fail(t('You can\'t send messages to this account right now.'));
             }
             if ($other && Social::blockedEitherWay($uid, (int) $other['id'])) {
-                $this->fail('You can\'t send messages to this account.');
+                $this->fail(t('You can\'t send messages to this account.'));
             }
         }
 
@@ -387,24 +388,24 @@ final class MessageController extends Controller
         $replyTo = Request::int('reply_to') ?: null;
         $encrypted = E2E::isEnvelope($body);
         if ($encrypted && !$this->validEnvelopeFor($cid, $uid, $body)) {
-            $this->fail('This encrypted message could not be sent. Refresh the page and try again.');
+            $this->fail(t('This encrypted message could not be sent. Refresh the page and try again.'));
         }
         // v2 encrypted messages upload their attachments as ciphertext.
         $attachments = ($encrypted && str_starts_with($body, 'e2e2:')) ? $this->intakeFiles(true) : $this->intakeFiles();
 
         if ($body === '' && !$attachments) {
-            $this->fail('Type a message or attach a file.');
+            $this->fail(t('Type a message or attach a file.'));
         }
         if ($body !== '' && !$encrypted && looks_like_flood($body)) {
-            $this->fail('That looks like spam. Try writing something more varied.');
+            $this->fail(t('That looks like spam. Try writing something more varied.'));
         }
         if (!App::limiter()->attempt('message:' . $uid, ...array_values(config('message_rate', ['max' => 60, 'per_seconds' => 300])))) {
-            $this->fail('You\'re sending messages too fast. Please slow down.');
+            $this->fail(t('You\'re sending messages too fast. Please slow down.'));
         }
 
         $id = Messaging::send($cid, $uid, $body, $attachments, $replyTo);
         if (!$id) {
-            $this->fail('Message not sent.');
+            $this->fail(t('Message not sent.'));
         }
 
         if (Request::wantsJson()) {
@@ -426,19 +427,19 @@ final class MessageController extends Controller
         $mid = (int) $params['mid'];
 
         if (Messaging::conversationOf($mid) !== (int) $params['cid'] || !Messaging::isParticipant((int) $params['cid'], $uid)) {
-            $this->fail('That message is unavailable.');
+            $this->fail(t('That message is unavailable.'));
         }
         $editBody = (string) Request::input('body', '');
         if (E2E::isEnvelope($editBody)) {
             if (!$this->validEnvelopeFor((int) $params['cid'], $uid, $editBody)) {
-                $this->fail('This encrypted message could not be saved. Refresh the page and try again.');
+                $this->fail(t('This encrypted message could not be saved. Refresh the page and try again.'));
             }
         } elseif (looks_like_flood($editBody)) {
-            $this->fail('That looks like spam. Try writing something more varied.');
+            $this->fail(t('That looks like spam. Try writing something more varied.'));
         }
         $updated = Messaging::editMessage($mid, $uid, $editBody);
         if (!$updated) {
-            $this->fail('This message can no longer be edited.');
+            $this->fail(t('This message can no longer be edited.'));
         }
         json_response([
             'ok'   => true,
@@ -456,12 +457,12 @@ final class MessageController extends Controller
         $scope = Request::input('scope') === 'all' ? 'all' : 'me';
 
         if (Messaging::conversationOf($mid) !== (int) $params['cid'] || !Messaging::isParticipant((int) $params['cid'], $uid)) {
-            $this->fail('That message is unavailable.');
+            $this->fail(t('That message is unavailable.'));
         }
 
         if ($scope === 'all') {
             if (!Messaging::deleteForEveryone($mid, $uid)) {
-                $this->fail('You can only delete your own messages for everyone.');
+                $this->fail(t('You can only delete your own messages for everyone.'));
             }
             $fresh = Messaging::messageById($mid, $uid);
             json_response([
@@ -482,9 +483,10 @@ final class MessageController extends Controller
         $user = require_login();
         $uid = (int) $user['id'];
         $mid = (int) $params['mid'];
+        $this->throttle('report', 20, 3600, '/messages/' . (int) $params['cid']);
 
         if (Messaging::conversationOf($mid) !== (int) $params['cid'] || !Messaging::isParticipant((int) $params['cid'], $uid)) {
-            $this->fail('That message is unavailable.');
+            $this->fail(t('That message is unavailable.'));
         }
         // For an encrypted message the server can't read, the reporter's browser
         // shares the decrypted text it is reporting.
