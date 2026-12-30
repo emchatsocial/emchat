@@ -25,7 +25,7 @@ final class Keychain: Safe {
         return SecItemCopyMatching(query as CFDictionary, &found) == errSecSuccess ? found as? Data : nil
     }
 
-    func save(name: String, data: Data?) {
+    func keep(name: String, data: Data?) {
         guard let data else { SecItemDelete(item(name) as CFDictionary); return }
         let new: [CFString: Any] = [kSecValueData: data, kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
         if SecItemUpdate(item(name) as CFDictionary, new as CFDictionary) == errSecItemNotFound {

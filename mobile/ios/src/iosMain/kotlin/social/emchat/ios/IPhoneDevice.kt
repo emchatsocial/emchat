@@ -66,10 +66,10 @@ import social.emchat.array
 import social.emchat.data
 import kotlin.coroutines.resume
 
-/** The phone's safe for small secrets (the keychain). See iPhone/Safe.swift. */
+/** The phone's safe for small secrets (the keychain). See iPhone/Safe.swift. Not "save": Swift would get a different name because of [Device.save]. */
 interface Safe {
     fun load(name: String): NSData?
-    fun save(name: String, data: NSData?)
+    fun keep(name: String, data: NSData?)
 }
 
 /** The iPhone itself: its safe, photos, sharing, vibration and status bar. */
@@ -92,7 +92,7 @@ class IPhoneDevice(override val server: String, private val safe: Safe) : Device
     private fun asset(name: String): ByteArray = NSData.dataWithContentsOfFile(NSBundle.mainBundle.resourcePath + "/" + name)!!.array()
 
     override fun load(name: String) = safe.load(name)?.array()
-    override fun save(name: String, data: ByteArray?) = safe.save(name, data?.data())
+    override fun save(name: String, data: ByteArray?) = safe.keep(name, data?.data())
 
     // ---------------------------------------------------------------- the phone's own screens
 
