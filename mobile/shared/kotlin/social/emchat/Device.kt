@@ -38,6 +38,10 @@ interface Device {
     fun share(text: String)
     fun copy(text: String)
     suspend fun keep(name: String, mime: String, bytes: ByteArray): Boolean
+
+    /** What to say once a file was kept. */
+    val savedFile: String get() = T("Saved to your downloads")
+
     fun feel(kind: Feel)
 
     /** Tells the phone's own bars whether the app is showing dark or light screens. */

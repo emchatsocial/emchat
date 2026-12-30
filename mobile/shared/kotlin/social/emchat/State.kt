@@ -71,7 +71,7 @@ class EmChat(val device: Device) {
     fun change(new: Prefs) {
         prefs = new
         Words.language = new.language.ifEmpty { Words.match(device.language) }
-        device.save("prefs", json.encodeToString(new).toByteArray())
+        device.save("prefs", json.encodeToString(new).encodeToByteArray())
     }
 
     fun start() {
@@ -83,7 +83,7 @@ class EmChat(val device: Device) {
     }
 
     suspend fun signedIn(token: String) {
-        device.save("token", token.toByteArray())
+        device.save("token", token.encodeToByteArray())
         api.token = token
         enter()
     }
@@ -149,7 +149,7 @@ class EmChat(val device: Device) {
 
     suspend fun refreshMe() {
         me = api.get<Answer>("/me").user!!
-        device.save("me", json.encodeToString(me).toByteArray())
+        device.save("me", json.encodeToString(me).encodeToByteArray())
     }
 
     fun signOut() {

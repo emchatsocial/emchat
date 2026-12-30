@@ -64,6 +64,7 @@ fun main(args: Array<String>) = runBlocking {
         with(ana) { Room(app, id).also { it.load() }.say("Me! Bringing dessert") }
         with(luka) { Room(app, id).also { it.load() }.say("In, but I'll be twenty minutes late") }
         with(daniel) { Room(app, id).also { it.load() }.say("Kitchen's open until eleven, no rush") }
+        System.getProperty("emchat.pin")?.let { egzon.app.vault!!.backUp(it, replace = false) }
         println("samples ready: ${egzon.app.api.get<social.emchat.ChatList>("/chats").chats.size} chats")
     }
 }

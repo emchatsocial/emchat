@@ -337,7 +337,7 @@ fun main(args: Array<String>) {
         val mac = javax.crypto.Mac.getInstance("HmacSHA256").apply { init(javax.crypto.spec.SecretKeySpec("лозинка1".toByteArray(), "HmacSHA256")) }
         check("PIN key, Cyrillic, first round", hex(Seal.pinKey("лозинка1", ByteArray(16), 1)) == hex(mac.doFinal(ByteArray(16) + byteArrayOf(0, 0, 0, 1))) && plain.size == 32)
         val a = Seal.newPair(); val b = Seal.newPair()
-        check("both sides agree", hex(Seal.shared(Seal.privateKey(a.private), b.public, "s", "i")) == hex(Seal.shared(Seal.privateKey(b.private), a.public, "s", "i")))
+        check("both sides agree", hex(Seal.shared(a.private, b.public, "s", "i")) == hex(Seal.shared(b.private, a.public, "s", "i")))
         check("private keys are written with their public half", Seal.unb64(a.private).size == 138 && Seal.unb64(a.public).size == 91)
         val key = Seal.random(32); val iv = Seal.random(12)
         val locked = Seal.lock(key, iv, "text".toByteArray(), "here".toByteArray())

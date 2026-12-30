@@ -7,7 +7,7 @@ plugins {
 
 kotlin {
     jvmToolchain(21)
-    sourceSets["main"].kotlin.srcDir(rootDir.resolve("shared/kotlin"))
+    sourceSets["main"].kotlin.srcDirs(rootDir.resolve("shared/kotlin"), rootDir.resolve("shared/jvm"))
 }
 sourceSets["main"].resources.srcDir(rootDir.resolve("shared/assets"))
 

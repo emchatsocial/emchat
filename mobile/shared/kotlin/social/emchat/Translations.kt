@@ -4,10 +4,11 @@ package social.emchat
 object Translations {
     val order = listOf("de", "it", "mk", "sq")
     val all: Map<String, List<String>> = mapOf(
-        "No connection. Check your internet and try again." to listOf("Keine Verbindung. Prüfe dein Internet und versuche es noch einmal.", "Nessuna connessione. Controlla internet e riprova.", "Нема врска. Проверете го интернетот и обидете се повторно.", "Nuk ka lidhje. Kontrolloni internetin dhe provoni përsëri."),
         "Something went wrong. Please try again." to listOf("Etwas ist schiefgelaufen. Bitte versuche es noch einmal.", "Qualcosa è andato storto. Riprova.", "Нешто тргна наопаку. Обидете се повторно.", "Diçka shkoi keq. Provoni përsëri."),
         "This file couldn't be loaded." to listOf("Diese Datei konnte nicht geladen werden.", "Impossibile caricare questo file.", "Оваа датотека не можеше да се вчита.", "Kjo skedë nuk mund të ngarkohej."),
+        "No connection. Check your internet and try again." to listOf("Keine Verbindung. Prüfe dein Internet und versuche es noch einmal.", "Nessuna connessione. Controlla internet e riprova.", "Нема врска. Проверете го интернетот и обидете се повторно.", "Nuk ka lidhje. Kontrolloni internetin dhe provoni përsëri."),
         "That PIN doesn't match any of your backups." to listOf("Diese PIN passt zu keiner deiner Sicherungen.", "Questo PIN non corrisponde a nessuno dei tuoi backup.", "Овој PIN не одговара на ниту една ваша резервна копија.", "Ky PIN nuk përputhet me asnjë nga kopjet tuaja rezervë."),
+        "Saved to your downloads" to listOf("In deinen Downloads gespeichert", "Salvato nei tuoi download", "Зачувано во преземањата", "U ruajt te shkarkimet"),
         "Locked on this device" to listOf("Auf diesem Gerät gesperrt", "Bloccato su questo dispositivo", "Заклучено на овој уред", "E kyçur në këtë pajisje"),
         "Sent before this device could read it" to listOf("Gesendet, bevor dieses Gerät mitlesen konnte", "Inviato prima che questo dispositivo potesse leggerlo", "Испратено пред овој уред да може да го прочита", "Dërguar para se kjo pajisje të mund ta lexonte"),
         "Sent before you joined" to listOf("Gesendet, bevor du dabei warst", "Inviato prima che entrassi", "Испратено пред да се приклучите", "Dërguar para se të bashkoheshit"),
@@ -78,7 +79,6 @@ object Translations {
         "Edited" to listOf("Bearbeitet", "Modificato", "Уредено", "I ndryshuar"),
         "You" to listOf("Du", "Tu", "Вие", "Ju"),
         "File" to listOf("Datei", "File", "Датотека", "Skedë"),
-        "Saved to your downloads" to listOf("In deinen Downloads gespeichert", "Salvato nei tuoi download", "Зачувано во преземањата", "U ruajt te shkarkimet"),
         "Not sent. Tap for options." to listOf("Nicht gesendet. Für Optionen tippen.", "Non inviato. Tocca per le opzioni.", "Не е испратено. Допрете за опции.", "Nuk u dërgua. Prekni për opsione."),
         "Sending" to listOf("Wird gesendet", "Invio in corso", "Се испраќа", "Po dërgohet"),
         "Send again" to listOf("Erneut senden", "Invia di nuovo", "Испрати повторно", "Dërgo përsëri"),
@@ -348,5 +348,7 @@ object Translations {
         "Messages" to listOf("Nachrichten", "Messaggi", "Пораки", "Mesazhet"),
         "You have new messages" to listOf("Du hast neue Nachrichten", "Hai nuovi messaggi", "Имате нови пораки", "Keni mesazhe të reja"),
         "You have new notifications" to listOf("Du hast neue Benachrichtigungen", "Hai nuove notifiche", "Имате нови известувања", "Keni njoftime të reja"),
+        "EMChat isn't allowed to add photos. You can change this in the settings of your iPhone." to listOf("EMChat darf keine Fotos hinzufügen. Du kannst das in den Einstellungen deines iPhones ändern.", "EMChat non può aggiungere foto. Puoi cambiarlo nelle impostazioni del tuo iPhone.", "EMChat нема дозвола да додава фотографии. Можете да го промените ова во поставките на вашиот iPhone.", "EMChat nuk ka leje të shtojë foto. Mund ta ndryshoni këtë te cilësimet e iPhone-it tuaj."),
+        "File saved" to listOf("Datei gespeichert", "File salvato", "Датотеката е зачувана", "Skedari u ruajt"),
     )
 }

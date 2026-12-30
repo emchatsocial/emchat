@@ -78,6 +78,7 @@ android {
     }
     sourceSets["main"].apply {
         kotlin.directories.add(rootDir.resolve("shared/kotlin").path)
+        kotlin.directories.add(rootDir.resolve("shared/jvm").path)
         assets.directories.add(rootDir.resolve("shared/assets").path)
     }
 }

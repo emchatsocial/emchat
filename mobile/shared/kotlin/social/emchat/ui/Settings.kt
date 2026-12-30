@@ -319,7 +319,7 @@ fun AccountScreen() {
         Block(T("Email address"), T("Sign-in codes are sent here.")) { Txt(app.me.email, Modifier.padding(16.dp), size = 16, weight = 520) }
         Block(T("Your data")) {
             Item(Icons.save, T("Download your data"), T("Posts, likes, follows and messages in one file."), end = { if (busy) Spin() }) {
-                if (!busy) { busy = true; app.go(onError = { busy = false }) { val text = app.api.send("/account/export", emptyList(), emptyList(), emptyList()); if (app.device.keep("emchat-${app.me.username}.json", "application/json", text.toByteArray())) app.say(T("Saved to your downloads")); busy = false } }
+                if (!busy) { busy = true; app.go(onError = { busy = false }) { val text = app.api.send("/account/export", emptyList(), emptyList(), emptyList()); if (app.device.keep("emchat-${app.me.username}.json", "application/json", text.encodeToByteArray())) app.say(app.device.savedFile); busy = false } }
             }
         }
         Block { Item(Icons.trash, T("Delete account"), danger = true) { delete = true } }

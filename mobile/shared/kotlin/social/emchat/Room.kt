@@ -12,8 +12,10 @@ import kotlinx.coroutines.withContext
 
 /** A message on its way out. */
 class Outgoing(val text: String, val files: List<Picked>, val reply: Message?) {
-    val key = System.nanoTime()
+    val key = ++count
     var failed by mutableStateOf(false)
+
+    private companion object { var count = 0L }
 }
 
 /** One open chat: its messages, what is still being sent, and whether it is encrypted. */
@@ -164,19 +166,20 @@ class Room(private val app: EmChat, val id: Long) {
     }
 }
 
-/** Unlocked photos kept in memory only, up to about 60 MB. */
+/** Unlocked photos kept in memory only, up to about 60 MB. What was looked at longest ago goes first. */
 class Blobs {
-    private val map = LinkedHashMap<String, ByteArray>(16, .75f, true)
+    private val map = LinkedHashMap<String, ByteArray>()
     private var size = 0L
+    private val guard = Guard()
 
-    @Synchronized operator fun get(name: String) = map[name]
+    operator fun get(name: String): ByteArray? = guard.use { map.remove(name)?.also { map[name] = it } }
 
-    @Synchronized fun keep(name: String, data: ByteArray) {
-        if (data.size > 20_000_000 || name in map) return
+    fun keep(name: String, data: ByteArray) = guard.use {
+        if (data.size > 20_000_000 || name in map) return@use
         map[name] = data
         size += data.size
-        while (size > 60_000_000) map.entries.iterator().let { i -> size -= i.next().value.size; i.remove() }
+        while (size > 60_000_000) size -= map.remove(map.keys.first())!!.size
     }
 
-    @Synchronized fun clear() { map.clear(); size = 0 }
+    fun clear() = guard.use { map.clear(); size = 0 }
 }

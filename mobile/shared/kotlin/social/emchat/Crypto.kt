@@ -7,101 +7,43 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.JsonArray
-import java.math.BigInteger
-import java.security.KeyFactory
-import java.security.KeyPairGenerator
-import java.security.MessageDigest
-import java.security.PrivateKey
-import java.security.SecureRandom
-import java.security.interfaces.ECPrivateKey
-import java.security.spec.ECGenParameterSpec
-import java.security.spec.PKCS8EncodedKeySpec
-import java.security.spec.X509EncodedKeySpec
-import java.text.Normalizer
-import java.util.Base64
-import javax.crypto.Cipher
-import javax.crypto.KeyAgreement
-import javax.crypto.Mac
-import javax.crypto.SecretKeyFactory
-import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.PBEKeySpec
-import javax.crypto.spec.SecretKeySpec
+import kotlin.io.encoding.Base64
 
-/** The building blocks, byte for byte the same as the website's assets/js/e2e.js. */
+/** The building blocks, byte for byte the same as the website's assets/js/e2e.js. [Locks] is the phone's own encryption. */
 object Seal {
-    private val random = SecureRandom()
+    private val plain = Base64.Default.withPadding(Base64.PaddingOption.PRESENT_OPTIONAL)
+    private val web = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL)
 
-    fun random(size: Int) = ByteArray(size).also(random::nextBytes)
-    fun b64(data: ByteArray): String = Base64.getEncoder().encodeToString(data)
-    fun unb64(text: String): ByteArray = Base64.getDecoder().decode(text)
-    fun b64u(data: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(data)
-    fun unb64u(text: String): ByteArray = Base64.getUrlDecoder().decode(text)
+    fun random(size: Int) = Locks.random(size)
+    fun b64(data: ByteArray): String = plain.encode(data)
+    fun unb64(text: String): ByteArray = plain.decode(text)
+    fun b64u(data: ByteArray): String = web.encode(data)
+    fun unb64u(text: String): ByteArray = web.decode(text)
 
-    fun lock(key: ByteArray, iv: ByteArray, data: ByteArray, context: ByteArray? = null) = aes(Cipher.ENCRYPT_MODE, key, iv, data, context)
-    fun open(key: ByteArray, iv: ByteArray, data: ByteArray, context: ByteArray? = null) = aes(Cipher.DECRYPT_MODE, key, iv, data, context)
-
-    private fun aes(mode: Int, key: ByteArray, iv: ByteArray, data: ByteArray, context: ByteArray?): ByteArray {
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(mode, SecretKeySpec(key, "AES"), GCMParameterSpec(128, iv))
-        if (context != null) cipher.updateAAD(context)
-        return cipher.doFinal(data)
-    }
-
-    private fun hmac(key: ByteArray, vararg data: ByteArray): ByteArray {
-        val mac = Mac.getInstance("HmacSHA256")
-        mac.init(SecretKeySpec(key, "HmacSHA256"))
-        data.forEach(mac::update)
-        return mac.doFinal()
-    }
+    fun lock(key: ByteArray, iv: ByteArray, data: ByteArray, context: ByteArray? = null) = Locks.lock(key, iv, data, context)
+    fun open(key: ByteArray, iv: ByteArray, data: ByteArray, context: ByteArray? = null) = Locks.open(key, iv, data, context)
 
     /** The key two people share: their key pair agreement, tied to one chat and one pair of keys. */
-    fun shared(mine: PrivateKey, theirs: String, salt: String, info: String): ByteArray {
-        val agreement = KeyAgreement.getInstance("ECDH")
-        agreement.init(mine)
-        agreement.doPhase(KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(unb64(theirs))), true)
-        return hmac(hmac(salt.toByteArray(), agreement.generateSecret()), info.toByteArray(), byteArrayOf(1))
-    }
+    fun shared(mine: String, theirs: String, salt: String, info: String): ByteArray =
+        Locks.hmac(Locks.hmac(salt.encodeToByteArray(), Locks.agree(unb64(mine), unb64(theirs))), info.encodeToByteArray() + 1)
 
     class Pair(val public: String, val private: String)
 
     fun newPair(): Pair {
-        val generator = KeyPairGenerator.getInstance("EC")
-        generator.initialize(ECGenParameterSpec("secp256r1"), random)
-        val pair = generator.generateKeyPair()
-        val spki = pair.public.encoded
-        return Pair(b64(spki), b64(pkcs8((pair.private as ECPrivateKey).s, spki)))
+        val (public, secret) = Locks.newPair()
+        return Pair(b64(public), b64(pkcs8(secret, public)))
     }
 
     /** Written the way browsers write it (with the public half inside), so every browser can read it back. */
-    private fun pkcs8(secret: BigInteger, spki: ByteArray): ByteArray {
-        val number = secret.toByteArray().let { if (it.size > 32) it.copyOfRange(it.size - 32, it.size) else ByteArray(32 - it.size) + it }
-        return hex("308187020100301306072a8648ce3d020106082a8648ce3d030107046d306b0201010420") + number + hex("a144034200") + spki.copyOfRange(26, 91)
-    }
-
-    private fun hex(text: String) = ByteArray(text.length / 2) { text.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
-
-    fun privateKey(pkcs8: String): PrivateKey = KeyFactory.getInstance("EC").generatePrivate(PKCS8EncodedKeySpec(unb64(pkcs8)))
+    private fun pkcs8(secret: ByteArray, spki: ByteArray) =
+        "308187020100301306072a8648ce3d020106082a8648ce3d030107046d306b0201010420".hexToByteArray() + secret + "a144034200".hexToByteArray() + spki.copyOfRange(26, 91)
 
     /** Slow on purpose, so a stolen backup can't be opened by trying PINs quickly. */
-    fun pinKey(pin: String, salt: ByteArray, rounds: Int): ByteArray {
-        val clean = Normalizer.normalize(pin, Normalizer.Form.NFKC)
-        if (clean.all { it.code in 1..126 }) {
-            return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(PBEKeySpec(clean.toCharArray(), salt, rounds, 256)).encoded
-        }
-        val mac = Mac.getInstance("HmacSHA256")
-        mac.init(SecretKeySpec(clean.toByteArray(), "HmacSHA256"))
-        var block = mac.doFinal(salt + byteArrayOf(0, 0, 0, 1))
-        val out = block.copyOf()
-        repeat(rounds - 1) {
-            block = mac.doFinal(block)
-            for (i in out.indices) out[i] = (out[i].toInt() xor block[i].toInt()).toByte()
-        }
-        return out
-    }
+    fun pinKey(pin: String, salt: ByteArray, rounds: Int): ByteArray = Locks.stretch(pin, salt, rounds)
 
     /** Six short groups of numbers that identify a public key. */
     fun fingerprint(public: String): String {
-        val hash = MessageDigest.getInstance("SHA-256").digest(unb64(public))
+        val hash = Locks.sha256(unb64(public))
         return (0 until 12 step 2).joinToString(" ") {
             ((((hash[it].toInt() and 255) shl 8) or (hash[it + 1].toInt() and 255)) % 100000).toString().padStart(5, '0')
         }
@@ -136,6 +78,7 @@ class Vault(private val api: Api, private val device: Device, private val uid: L
     private var myIds: Set<Long> = emptySet()
     private val known = HashMap<Long, PublicKeyInfo>()
     private val agreed = HashMap<String, ByteArray>()
+    private val guard = Guard()                              // for the two above: chats are opened on several threads
     private var loaded = false
 
     var hasBackup = false
@@ -165,7 +108,7 @@ class Vault(private val api: Api, private val device: Device, private val uid: L
         current = answer.key?.copy(user_id = uid)
         myIds = answer.my_keys.toSet()
         hasBackup = answer.has_backup
-        current?.let { known[it.id] = it }
+        current?.let { guard.use { known[it.id] = it } }
         loaded = true
     }
 
@@ -177,10 +120,10 @@ class Vault(private val api: Api, private val device: Device, private val uid: L
         refresh()
     }
 
-    private suspend fun remember(keys: Map<String, String>) = withContext(Dispatchers.IO) {
+    private suspend fun remember(keys: Map<String, String>) = withContext(Dispatchers.Default) {
         mine = mine + keys
-        agreed.clear()
-        device.save(file, json.encodeToString(Ring(keys = mine)).toByteArray())
+        guard.use { agreed.clear() }
+        device.save(file, json.encodeToString(Ring(keys = mine)).encodeToByteArray())
     }
 
     /** Earlier messages stay unreadable here; new ones work right away. */
@@ -208,7 +151,7 @@ class Vault(private val api: Api, private val device: Device, private val uid: L
         val salt = Seal.random(16)
         val iv = Seal.random(12)
         val ring = withContext(Dispatchers.Default) {
-            Seal.b64u(iv) + ":" + Seal.b64u(Seal.lock(Seal.pinKey(pin, salt, ROUNDS), iv, json.encodeToString(Ring.serializer(), Ring(1, mine)).toByteArray()))
+            Seal.b64u(iv) + ":" + Seal.b64u(Seal.lock(Seal.pinKey(pin, salt, ROUNDS), iv, json.encodeToString(Ring.serializer(), Ring(1, mine)).encodeToByteArray()))
         }
         api.post<Answer>("/e2e/backup", "keyring" to ring, "salt" to Seal.b64u(salt), "iterations" to ROUNDS, "replace" to if (replace) 1 else 0)
         hasBackup = true
@@ -229,7 +172,7 @@ class Vault(private val api: Api, private val device: Device, private val uid: L
         val members = api.get<Answer>("/e2e/members/$chat").members
         val missing = members.filter { it.user_id != uid && it.key == null }.map { it.username }
         val keys = members.mapNotNull { m -> m.key?.copy(user_id = m.user_id) }
-        synchronized(known) { keys.forEach { known[it.id] = it } }
+        guard.use { keys.forEach { known[it.id] = it } }
         return (if (missing.isEmpty()) keys else null) to missing
     }
 
@@ -238,13 +181,13 @@ class Vault(private val api: Api, private val device: Device, private val uid: L
         if (me.public_key !in mine) throw SealException(Unreadable.LOCKED)
         val messageKey = Seal.random(32)
         val iv = Seal.random(12)
-        val text = Seal.lock(messageKey, iv, json.encodeToString(FullPayload.serializer(), FullPayload(payload)).toByteArray(), context(chat, uid, me.id))
+        val text = Seal.lock(messageKey, iv, json.encodeToString(FullPayload.serializer(), FullPayload(payload)).encodeToByteArray(), context(chat, uid, me.id))
         val wrapped = LinkedHashMap<String, String>()
         (recipients + me).distinctBy { it.id }.forEach { to ->
             val wrapIv = Seal.random(12)
             wrapped[to.id.toString()] = Seal.b64u(wrapIv) + "." + Seal.b64u(Seal.lock(agreement(chat, me.id, to.id, me.public_key, to.public_key), wrapIv, messageKey))
         }
-        "e2e2:" + Seal.b64u(json.encodeToString(Envelope.serializer(), Envelope(me.id, wrapped, Seal.b64u(iv), Seal.b64u(text))).toByteArray())
+        "e2e2:" + Seal.b64u(json.encodeToString(Envelope.serializer(), Envelope(me.id, wrapped, Seal.b64u(iv), Seal.b64u(text))).encodeToByteArray())
     }
 
     fun lockFile(name: String, mime: String, bytes: ByteArray, w: Int, h: Int): Pair<SealedFile, ByteArray> {
@@ -261,10 +204,10 @@ class Vault(private val api: Api, private val device: Device, private val uid: L
 
     /** Looks up every key these messages need in one go. */
     suspend fun prepare(bodies: List<String>) {
-        val ids = bodies.filter(::isLocked).flatMap(::keysIn).toSet() - synchronized(known) { known.keys.toSet() }
+        val ids = bodies.filter(::isLocked).flatMap(::keysIn).toSet() - guard.use { known.keys.toSet() }
         ids.chunked(100).forEach { part ->
             val found = api.get<Answer>("/e2e/keys", "ids" to part.joinToString(",")).keys
-            synchronized(known) { found.forEach { (id, key) -> known[id.toLong()] = key.copy(id = id.toLong()) } }
+            guard.use { found.forEach { (id, key) -> known[id.toLong()] = key.copy(id = id.toLong()) } }
         }
     }
 
@@ -305,20 +248,20 @@ class Vault(private val api: Api, private val device: Device, private val uid: L
         val their = key(if (sender == uid) r else s)
         if (my == null || their == null || my.user_id != uid) throw SealException(Unreadable.DAMAGED)
         val private = mine[my.public_key] ?: throw SealException(if (state == State.LOCKED) Unreadable.LOCKED else Unreadable.LOST)
-        val key = Seal.shared(Seal.privateKey(private), their.public_key, "emchat-e2e-v1:$chat", "${minOf(s, r)}:${maxOf(s, r)}")
-        return Payload(1, Seal.open(key, Seal.unb64u(m.groupValues[3]), Seal.unb64u(m.groupValues[4]), "emchat:$chat:$sender:$s:$r".toByteArray()).decodeToString())
+        val key = Seal.shared(private, their.public_key, "emchat-e2e-v1:$chat", "${minOf(s, r)}:${maxOf(s, r)}")
+        return Payload(1, Seal.open(key, Seal.unb64u(m.groupValues[3]), Seal.unb64u(m.groupValues[4]), "emchat:$chat:$sender:$s:$r".encodeToByteArray()).decodeToString())
     }
 
-    private fun key(id: Long) = synchronized(known) { known[id] }
+    private fun key(id: Long) = guard.use { known[id] }
 
-    private fun context(chat: Long, sender: Long, key: Long) = "emchat2:$chat:$sender:$key".toByteArray()
+    private fun context(chat: Long, sender: Long, key: Long) = "emchat2:$chat:$sender:$key".encodeToByteArray()
 
     private fun agreement(chat: Long, from: Long, to: Long, my: String, their: String): ByteArray {
         val name = "$chat:$from:$to"
-        synchronized(agreed) { agreed[name] }?.let { return it }
+        guard.use { agreed[name] }?.let { return it }
         val private = mine[my] ?: throw SealException(Unreadable.LOST)
-        val key = Seal.shared(Seal.privateKey(private), their, "emchat-e2e2:$chat", "$from:$to")
-        synchronized(agreed) { agreed[name] = key }
+        val key = Seal.shared(private, their, "emchat-e2e2:$chat", "$from:$to")
+        guard.use { agreed[name] = key }
         return key
     }
 

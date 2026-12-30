@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import social.emchat.Clock
 import social.emchat.Answer
 import social.emchat.Attachment
 import social.emchat.Feel
@@ -273,8 +274,10 @@ private fun isEmoji(text: String): Boolean {
     var signs = 0
     var i = 0
     while (i < text.length) {
-        val c = text.codePointAt(i)
-        i += Character.charCount(c)
+        // Most emoji are two characters that only mean something together
+        val pair = text[i].isHighSurrogate() && i + 1 < text.length && text[i + 1].isLowSurrogate()
+        val c = if (pair) 0x10000 + ((text[i].code - 0xD800) shl 10) + (text[i + 1].code - 0xDC00) else text[i].code
+        i += if (pair) 2 else 1
         when {
             c == 0x200D || c == 0xFE0F || c in 0x1F3FB..0x1F3FF -> {}
             c >= 0x1F000 || c in 0x2600..0x27BF || c in 0x2B00..0x2BFF -> signs++
@@ -317,7 +320,7 @@ private fun FileView(room: Room, message: Message, file: Attachment, lock: Seale
         var busy by remember { mutableStateOf(false) }
         Row(
             Modifier.padding(bottom = 3.dp).widthIn(max = widest).press(hold = onHold) {
-                if (!busy) { busy = true; app.go(onError = { busy = false }) { val data = room.fetch(file, lock); if (app.device.keep(name, mime.ifEmpty { "application/octet-stream" }, data)) app.say(T("Saved to your downloads")); busy = false } }
+                if (!busy) { busy = true; app.go(onError = { busy = false }) { val data = room.fetch(file, lock); if (app.device.keep(name, mime.ifEmpty { "application/octet-stream" }, data)) app.say(app.device.savedFile); busy = false } }
             }.clip(RoundedCornerShape(20.dp)).background(look.raised).padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -358,7 +361,7 @@ private fun MessageMenu(room: Room, message: Message, onClose: () -> Unit, onRep
         if (!message.deleted && clear != null) {
             PanelRow(Icons.reply, T("Reply")) { close(onReply) }
             if (clear.text.isNotEmpty()) PanelRow(Icons.copy, T("Copy text")) { close { app.device.copy(clear.text); app.say(T("Text copied")) } }
-            if (mine && System.currentTimeMillis() / 1000 - message.at < app.me.limits.edit_seconds && clear.text.isNotEmpty()) PanelRow(Icons.edit, T("Edit")) { close(onEdit) }
+            if (mine && Clock.now() - message.at < app.me.limits.edit_seconds && clear.text.isNotEmpty()) PanelRow(Icons.edit, T("Edit")) { close(onEdit) }
         }
         PanelRow(Icons.trash, T("Delete for me"), danger = true) { close { app.go { room.delete(message, false) } } }
         if (mine && !message.deleted) PanelRow(Icons.trash, T("Delete for everyone"), danger = true) { close { app.go { room.delete(message, true) } } }

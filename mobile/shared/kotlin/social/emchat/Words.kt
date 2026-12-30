@@ -3,12 +3,7 @@ package social.emchat
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.util.Locale
+import kotlin.math.roundToLong
 
 /** The app's own text in the member's language. Posts and messages are never touched. */
 object Words {
@@ -28,13 +23,9 @@ fun T(text: String, vararg values: Any): String {
     return out
 }
 
-private val zone: ZoneId get() = ZoneId.systemDefault()
-private val locale: Locale get() = Locale.forLanguageTag(Words.language)
-private fun day(at: Long): LocalDate = Instant.ofEpochSecond(at).atZone(zone).toLocalDate()
-
 /** "now", "5m", "3h", "2d", then the date. */
 fun ago(at: Long): String {
-    val s = System.currentTimeMillis() / 1000 - at
+    val s = Clock.now() - at
     return when {
         s < 45 -> T("now")
         s < 3600 -> T("{0}m", maxOf(1, s / 60))
@@ -45,37 +36,41 @@ fun ago(at: Long): String {
 }
 
 fun shortDate(at: Long): String {
-    val d = day(at)
-    val pattern = if (d.year == LocalDate.now().year) (if (Words.language == "en") "MMM d" else "d MMM") else (if (Words.language == "en") "MMM d, yyyy" else "d MMM yyyy")
-    return d.format(DateTimeFormatter.ofPattern(pattern, locale))
+    val english = Words.language == "en"
+    val pattern = if (Clock.year(at) == Clock.year(Clock.now())) (if (english) "MMM d" else "d MMM") else (if (english) "MMM d, yyyy" else "d MMM yyyy")
+    return Clock.write(at, pattern, Words.language)
 }
 
-fun monthYear(at: Long): String = day(at).format(DateTimeFormatter.ofPattern("LLLL yyyy", locale))
+fun monthYear(at: Long): String = Clock.write(at, "LLLL yyyy", Words.language)
 
-fun clock(at: Long): String = Instant.ofEpochSecond(at).atZone(zone).format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
+fun clock(at: Long): String = Clock.time(at, Words.language)
 
 /** The divider between days in a chat. */
 fun dayName(at: Long): String {
-    val d = day(at)
-    val today = LocalDate.now()
-    return when (d) {
-        today -> T("Today")
-        today.minusDays(1) -> T("Yesterday")
-        else -> if (d.isAfter(today.minusDays(7))) d.format(DateTimeFormatter.ofPattern("EEEE", locale)).replaceFirstChar { it.titlecase(locale) } else shortDate(at)
+    val day = Clock.day(at)
+    val today = Clock.day(Clock.now())
+    return when {
+        day == today -> T("Today")
+        day == today - 1 -> T("Yesterday")
+        day > today - 7 -> Clock.write(at, "EEEE", Words.language).replaceFirstChar { it.titlecase() }
+        else -> shortDate(at)
     }
 }
 
-fun sameDay(a: Long, b: Long) = day(a) == day(b)
+fun sameDay(a: Long, b: Long) = Clock.day(a) == Clock.day(b)
 
 fun short(n: Int): String = when {
     n < 1000 -> n.toString()
-    n < 10_000 -> "%.1fK".format(Locale.ROOT, n / 1000.0).replace(".0K", "K")
+    n < 10_000 -> tenths(n / 1000.0).removeSuffix(".0") + "K"
     n < 1_000_000 -> "${n / 1000}K"
-    else -> "%.1fM".format(Locale.ROOT, n / 1_000_000.0).replace(".0M", "M")
+    else -> tenths(n / 1_000_000.0).removeSuffix(".0") + "M"
 }
 
 fun fileSize(n: Long): String = when {
     n < 1024 -> "$n B"
     n < 1_048_576 -> "${n / 1024} KB"
-    else -> "%.1f MB".format(Locale.ROOT, n / 1_048_576.0)
+    else -> tenths(n / 1_048_576.0) + " MB"
 }
+
+/** With one digit after the point. */
+private fun tenths(n: Double) = (n * 10).roundToLong().let { "${it / 10}.${it % 10}" }

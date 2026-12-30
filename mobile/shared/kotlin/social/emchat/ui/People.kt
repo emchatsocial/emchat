@@ -45,6 +45,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import social.emchat.Clock
 import social.emchat.Alert
 import social.emchat.AlertPage
 import social.emchat.Answer
@@ -358,8 +359,8 @@ fun AlertsTab() {
                 }
                 val items = page.items.filter { it.type != "message" }
                 if (items.isEmpty() && page.requests.isEmpty()) item { Nothing(Icons.bell, T("Nothing new"), T("Likes, replies and new followers appear here.")) }
-                val now = System.currentTimeMillis() / 1000
-                items.groupBy { if (it.unread) 0 else if (sameDay(it.at, now)) 1 else if (now - it.at < 604800) 2 else 3 }.toSortedMap().forEach { (group, list) ->
+                val now = Clock.now()
+                items.groupBy { if (it.unread) 0 else if (sameDay(it.at, now)) 1 else if (now - it.at < 604800) 2 else 3 }.toList().sortedBy { it.first }.forEach { (group, list) ->
                     item(key = "g$group") { Group(listOf(T("New"), T("Today"), T("This week"), T("Earlier"))[group]) }
                     items(list, key = { it.id }) { AlertRow(it) }
                 }
