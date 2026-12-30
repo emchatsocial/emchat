@@ -24,3 +24,19 @@ node_modules/
 
 # Marketing videos, images and video tools (large; not part of the app)
 /marketing/
+
+# App: build output, signing keys and finished apps
+/mobile/**/build/
+/mobile/.gradle/
+/mobile/.kotlin/
+/mobile/key.properties
+/mobile/local.properties
+/public/assets/app/
+*.apk
+*.aab
+*.ipa
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
