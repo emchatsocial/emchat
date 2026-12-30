@@ -78,6 +78,7 @@ jobs:
         run: |
           set -o pipefail
           xcrun simctl bootstatus "$IPHONE" -b
+          xcrun simctl spawn "$IPHONE" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true || true   # a tip with its own "Continue"
           xcrun simctl status_bar "$IPHONE" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
           xcodebuild test-without-building -project "$PROJECT" -scheme EMChat -destination "id=$IPHONE" -derivedDataPath "$RUNNER_TEMP/xcode" -resultBundlePath "$RUNNER_TEMP/test.xcresult" 2>&1 | tee test.log
       - name: Open the iPhone's backup like a browser does

@@ -49,10 +49,24 @@ final class Tour: XCTestCase {
     }
 
     private func type(_ text: String) {
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "no keyboard")
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 10), "no keyboard")
         Thread.sleep(forTimeInterval: 0.5)
+        XCTAssertLessThan(keyboard.frame.minY, app.frame.maxY - 100, "the keyboard is off the screen")
+        closeKeyboardTip()
         app.typeText(text)
         Thread.sleep(forTimeInterval: 0.4)
+        closeKeyboardTip()
+    }
+
+    /// The first keyboard on a new iPhone shows a tip, and its button is called "Continue" like ours.
+    private func closeKeyboardTip() {
+        let tip = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Speed up your typing")).firstMatch
+        guard tip.exists else { return }
+        let top = tip.frame.minY
+        let buttons = app.buttons.matching(NSPredicate(format: "label == %@", "Continue")).allElementsBoundByIndex
+        buttons.first { $0.frame.minY > top }?.tap()
+        Thread.sleep(forTimeInterval: 1)
     }
 
     /// The test server hands out the last code it "sent".
@@ -93,6 +107,19 @@ final class Tour: XCTestCase {
         Thread.sleep(forTimeInterval: 2)
         shot("3-home")
 
+        for (name, there) in [("Search", "Search"), ("Notifications", "Mira Koleva"), ("Profile", "@egzon")] {
+            tap(name)
+            see(there)
+            Thread.sleep(forTimeInterval: 1.5)
+            shot("9-\(name.lowercased())")
+        }
+    }
+
+    /// Goes on as the member from the first test, who is still signed in.
+    func test2Chats() throws {
+        start(keep: true)
+        see("Ana Dimitrova")
+
         // Chats written on another device open with the PIN from there
         tap("Chats")
         see("Friday dinner")
@@ -120,13 +147,6 @@ final class Tour: XCTestCase {
         shot("8-sent")
         tap("Back")
 
-        for (name, there) in [("Search", "Search"), ("Notifications", "Mira Koleva"), ("Profile", "@egzon")] {
-            tap(name)
-            see(there)
-            Thread.sleep(forTimeInterval: 1.5)
-            shot("9-\(name.lowercased())")
-        }
-
         // Still signed in after closing the app, and the new message is still readable
         app.terminate()
         start(keep: true)
@@ -137,7 +157,7 @@ final class Tour: XCTestCase {
         see("Hello from the iPhone")
     }
 
-    func test2NewMember() throws {
+    func test3NewMember() throws {
         start()
         try signIn("newcomer@example.test", new: true)
         see("Create your profile")
@@ -158,7 +178,7 @@ final class Tour: XCTestCase {
         shot("new-5-home")
     }
 
-    func test3Languages() {
+    func test4Languages() {
         for (language, words) in [("de", "Konto erstellen"), ("sq", "Krijo llogari"), ("mk", "Создај сметка")] {
             start(language)
             see(words)
