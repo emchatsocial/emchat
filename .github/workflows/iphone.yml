@@ -25,6 +25,11 @@ defaults:
 
 env:
   PROJECT: mobile/ios/iPhone/EMChat.xcodeproj
+  # The compiler, the libraries and everything already built
+  KEEP: |
+    ~/.konan
+    ~/.gradle/caches
+    ~/.gradle/wrapper
 
 jobs:
   test:
@@ -34,9 +39,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
-        with: { distribution: temurin, java-version: 21, cache: gradle }
-      - uses: actions/cache@v6
-        with: { path: ~/.konan, key: "konan-${{ hashFiles('mobile/build.gradle.kts') }}" }
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/cache/restore@v6
+        id: kept
+        with:
+          path: ${{ env.KEEP }}
+          key: iphone-${{ hashFiles('mobile/shared/**', 'mobile/ios/src/**', 'mobile/**/*.kts', 'mobile/gradle.properties') }}
+          restore-keys: iphone-
       - name: Prepare
         run: |
           mkdir -p results ~/.gradle
@@ -57,7 +66,12 @@ jobs:
       - name: Build
         run: |
           set -o pipefail
-          xcodebuild build-for-testing -project "$PROJECT" -scheme EMChat -destination "id=$IPHONE" -derivedDataPath "$RUNNER_TEMP/xcode" EMCHAT_SERVER=http://127.0.0.1:8131 2>&1 | tee build.log
+          xcodebuild build-for-testing -project "$PROJECT" -scheme EMChat -destination "id=$IPHONE" -derivedDataPath "$RUNNER_TEMP/xcode" EMCHAT_SERVER=http://127.0.0.1:8131 2>&1 | tee build.log >(perl -MPOSIX=strftime -ne 'BEGIN { $| = 1 } print strftime("%H:%M:%S ", localtime), $_ if /^> Task|^Downloading|^BUILD |^\*\* /' > results/times.txt)
+      - uses: actions/cache/save@v6
+        if: ${{ !cancelled() && steps.kept.outputs.cache-hit != 'true' }}
+        with:
+          path: ${{ env.KEEP }}
+          key: ${{ steps.kept.outputs.cache-primary-key }}
       - name: Start the test server
         run: bash mobile/ios/testserver/start.sh "$RUNNER_TEMP/site"
       - name: Use the app
@@ -94,6 +108,7 @@ jobs:
 
   phone:
     name: Build it for real iPhones
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-26
     timeout-minutes: 60
     steps:
