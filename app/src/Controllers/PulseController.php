@@ -16,9 +16,11 @@ final class PulseController extends Controller
             json_response(['ok' => false, 'auth' => false], 401);
         }
         $uid = (int) $user['id'];
+        $new = Notification::unreadCount($uid);
         json_response([
             'ok'            => true,
-            'notifications' => Notification::unreadCount($uid),
+            'notifications' => $new,
+            'news'          => $new ? Notification::news($uid) : null,
             'messages'      => Messaging::totalUnread($uid),
             'requests'      => Messaging::requestCount($uid),
             'ts'            => time(),

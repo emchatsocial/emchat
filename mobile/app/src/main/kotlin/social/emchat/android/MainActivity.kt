@@ -55,7 +55,7 @@ class MainActivity : ComponentActivity() {
         val app = phone.app
         if (app.stage != EmChat.Stage.IN) return
         when (intent.getStringExtra(News.OPEN)) {
-            News.CHATS -> { app.nav.reset(); app.nav.tab = Tab.CHATS }
+            News.CHATS -> { app.nav.reset(); app.nav.open(Page.ChatsPage) }
             News.ALERTS -> { app.nav.reset(); app.nav.tab = Tab.ALERTS }
         }
     }

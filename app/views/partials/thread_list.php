@@ -5,6 +5,7 @@ $reqCount = \App\Models\Messaging::requestCount((int) ($me['id'] ?? 0));
 ?>
 <div class="threads">
   <div class="threads__head">
+    <a class="threads__back" href="<?= e(url('/feed')) ?>" aria-label="<?= t('Back') ?>"><?= icon('arrow-left', '', 22) ?></a>
     <h2><?= t('Messages') ?></h2>
     <div class="threads__head-actions">
       <a class="btn btn--icon" href="<?= e(url('/messages/new/group')) ?>" title="<?= t('New group') ?>" aria-label="<?= t('New group') ?>"><?= icon('users', '', 22) ?></a>

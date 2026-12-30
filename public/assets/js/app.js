@@ -918,11 +918,43 @@
         } else if (b) b.remove();
       });
     }
+    /* Home on phones: the top row moves away while reading and comes back when scrolling up. */
+    var homeBar = $('.page-head--home'), lastY = 0;
+    if (homeBar) addEventListener('scroll', function () {
+      var y = Math.max(0, scrollY);
+      homeBar.classList.toggle('is-over', y > 8);
+      if (y < 60) homeBar.classList.remove('is-away');
+      else if (Math.abs(y - lastY) > 6) homeBar.classList.toggle('is-away', y > lastY);
+      if (Math.abs(y - lastY) > 6) lastY = y;
+    }, { passive: true });
+    /* Phone menu: a bubble pops up over the bell and says what is new. Each piece of news is told once per visit. */
+    var bubble = $('[data-news]'), bubbleTimers = [];
+    function showNews(news) {
+      if (!bubble || !news || !news.at || /^\/notifications/.test(location.pathname) || !bubble.closest('.tabbar').offsetHeight) return;
+      var told = 0;
+      try { told = +sessionStorage.getItem('news-told') || 0; } catch (e) {}
+      if (news.at <= told) return;
+      try { sessionStorage.setItem('news-told', news.at); } catch (e) {}
+      $$('[data-news-kind]', bubble).forEach(function (el) {
+        var n = news[el.getAttribute('data-news-kind')];
+        el.hidden = !n;
+        $('b', el).textContent = n > 99 ? '99+' : n;
+      });
+      var faces = $('.newsup__faces', bubble);
+      faces.textContent = '';
+      news.faces.forEach(function (src) { var img = new Image(30, 30); img.alt = ''; img.src = src; faces.appendChild(img); });
+      bubbleTimers.forEach(clearTimeout);
+      bubble.hidden = false;
+      void bubble.offsetWidth;
+      bubble.classList.add('is-up');
+      bubbleTimers = [setTimeout(function () { bubble.classList.remove('is-up'); }, 6000), setTimeout(function () { bubble.hidden = true; }, 6400)];
+    }
     function pulse() {
       if (document.hidden) return;
       getJSON('/x/pulse').then(function (res) {
         if (!res.ok) return;
         paintBadge('notifications', res.notifications);
+        showNews(res.news);
         paintBadge('messages', res.messages);
         if (prevMsg >= 0 && res.messages > prevMsg && !/^\/messages/.test(location.pathname)) {
           toast(T('New message'), 'info', { duration: 2500 });

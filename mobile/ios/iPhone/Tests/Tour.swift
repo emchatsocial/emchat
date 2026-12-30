@@ -107,7 +107,7 @@ final class Tour: XCTestCase {
         Thread.sleep(forTimeInterval: 2)
         shot("3-home")
 
-        for (name, there) in [("Search", "Search"), ("Notifications", "Mira Koleva"), ("Profile", "@egzon")] {
+        for (name, there) in [("Search", "Search"), ("Notifications", "Mira Koleva"), ("Profile", "@egzon"), ("Home", "Ana Dimitrova"), ("Chats", "Friday dinner")] {
             tap(name)
             see(there)
             Thread.sleep(forTimeInterval: 1.5)

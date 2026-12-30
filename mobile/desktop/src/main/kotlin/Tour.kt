@@ -15,6 +15,7 @@ fun main(args: Array<String>) {
         try {
             when (part) {
                 "main" -> phone.main()
+                "menu" -> phone.menu()
                 "talk" -> phone.talk()
                 "chat" -> phone.chat()
                 "settings" -> phone.settings()
@@ -42,7 +43,7 @@ private suspend fun Phone.main() {
     see("Ana Dimitrova"); run(900); shot("feed")
     swipe(at(.5f, .8f), at(.5f, .25f)); run(600); shot("feed-2")
     swipe(at(.5f, .3f), at(.5f, .9f)); run(300)
-    tap(t("Notifications")); see("Mira Koleva"); shot("alerts")
+    tap(t("Notifications")); see("Mira Koleva"); run(400); shot("alerts"); tap(t("Home")); run(300); tap(t("Chats")); see("Friday dinner"); run(300); shot("inbox"); back()
     tap(t("Search")); see(t("Find people you know")); run(400); shot("search")
     tap(t("Profile")); see("@egzon"); run(500); shot("profile")
     tap(t("New post")); run(400); type("A quiet evening walk along the river."); shot("compose")
@@ -52,6 +53,11 @@ private suspend fun Phone.main() {
     swipe(at(.5f, .8f), at(.5f, .4f)); see("Save me a plate"); app.nav.back(); run(500)
     app.nav.open(social.emchat.Page.ProfilePage("daniel")); see("@daniel"); run(700); shot("person")
     tap(t("More")); run(400); shot("person-menu"); back()
+}
+
+/** Only the menu, on two screens. */
+private suspend fun Phone.menu() {
+    see("Ana Dimitrova"); until("news") { app.news.isNotEmpty() }; run(1900); shot("menu-home"); tap(t("Notifications")); see("Mira Koleva"); run(400); shot("menu-alerts"); tap(t("Search")); see(t("Find people you know")); run(300); shot("menu-search"); tap(t("Home")); run(300); tap(t("Chats")); see("Friday dinner"); run(500); shot("menu-chats")
 }
 
 private suspend fun Phone.talk() {

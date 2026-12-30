@@ -25,6 +25,7 @@ import social.emchat.Api
 import social.emchat.AppleLocks
 import social.emchat.EmChat
 import social.emchat.Locks
+import social.emchat.Page
 import social.emchat.Pulse
 import social.emchat.T
 import social.emchat.Tab
@@ -84,7 +85,7 @@ class IPhone(server: String, safe: Safe, locks: AppleLocks) {
         app.scope.launch {
             snapshotFlow { app.stage }.first { it == EmChat.Stage.IN }
             app.nav.reset()
-            app.nav.tab = if (id == CHATS) Tab.CHATS else Tab.ALERTS
+            if (id == CHATS) app.nav.open(Page.ChatsPage) else app.nav.tab = Tab.ALERTS
         }
     }
 

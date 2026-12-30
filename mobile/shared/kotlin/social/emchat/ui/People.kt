@@ -323,9 +323,13 @@ class AlertState(private val app: EmChat) {
         refreshing = byHand
         app.go(quiet = true, onError = { error = it.message; refreshing = false }) {
             page = app.api.get<AlertPage>("/notifications", "read" to 1)
-            app.pulse = app.pulse.copy(notifications = 0)
+            app.seen()
             refreshing = false
         }
+    }
+
+    fun follow(id: Long, follow: String) {
+        page = page?.let { p -> p.copy(items = p.items.map { if (it.user.id == id && it.follow != null) it.copy(follow = follow) else it }) }
     }
 }
 
@@ -337,7 +341,7 @@ fun AlertsTab() {
     val page = state.page
     val open = app.nav.stack.isEmpty()
     LaunchedEffect(Unit) { state.load() }
-    LaunchedEffect(app.pulse.notifications, open) { if (app.pulse.notifications > 0 && open && page != null) state.load() } // something new while looking
+    LaunchedEffect(app.news, open) { if (app.news.isNotEmpty() && open && page != null) state.load() } // something new while looking
     LaunchedEffect(app.nav.again) { if (app.nav.again > 0 && app.nav.tab == Tab.ALERTS) state.scroll.animateScrollToItem(0) }
     Column(Modifier.fillMaxSize()) {
         BigTitle(T("Notifications"))
@@ -357,12 +361,13 @@ fun AlertsTab() {
                         }
                     }
                 }
-                val items = page.items.filter { it.type != "message" }
+                val asking = page.requests.map { it.id } // these are listed above already
+                val items = page.items.filter { it.type != "message" && !(it.type == "follow_request" && it.user.id in asking) }
                 if (items.isEmpty() && page.requests.isEmpty()) item { Nothing(Icons.bell, T("Nothing new"), T("Likes, replies and new followers appear here.")) }
                 val now = Clock.now()
                 items.groupBy { if (it.unread) 0 else if (sameDay(it.at, now)) 1 else if (now - it.at < 604800) 2 else 3 }.toList().sortedBy { it.first }.forEach { (group, list) ->
                     item(key = "g$group") { Group(listOf(T("New"), T("Today"), T("This week"), T("Earlier"))[group]) }
-                    items(list, key = { it.id }) { AlertRow(it) }
+                    items(bundle(list), key = { it.first().id }) { AlertRow(it, state::follow) }
                 }
             }
         }
@@ -372,9 +377,13 @@ fun AlertsTab() {
 @Composable
 private fun Group(text: String) = Txt(text, Modifier.padding(start = 20.dp, top = 16.dp, bottom = 6.dp), size = 17, weight = 660)
 
+/** Likes for the same post become one row, with the newest name first. */
+private fun bundle(list: List<Alert>) = list.groupBy { if (it.type == "like") "like ${it.subject}" else "${it.id}" }.values.map { same -> same.distinctBy { it.user.id } }
+
 @Composable
-private fun AlertRow(alert: Alert) {
+private fun AlertRow(same: List<Alert>, onFollow: (Long, String) -> Unit) {
     val app = LocalApp.current
+    val alert = same.first()
     val (icon, tint, words) = when (alert.type) {
         "like" -> Triple(Icons.heartOn, look.like, T("liked your post"))
         "comment" -> Triple(Icons.chatOn, look.accent, T("replied to your post"))
@@ -390,17 +399,33 @@ private fun AlertRow(alert: Alert) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.width(52.dp)) {
-            Avatar(alert.user, 46.dp)
+            if (same.size > 1) Box(Modifier.size(48.dp)) {
+                Avatar(same[1].user, 33.dp)
+                Avatar(alert.user, 33.dp, Modifier.align(Alignment.BottomEnd).background(look.page, CircleShape).padding(2.dp))
+            } else Avatar(alert.user, 46.dp)
             Box(Modifier.align(Alignment.BottomEnd).offset(1.dp, 3.dp).size(22.dp).clip(CircleShape).background(look.page), Alignment.Center) { Glyph(icon, null, tint, 14) }
         }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Txt(buildAnnotatedString {
-                if (alert.type != "removed") { withStyle(SpanStyle(fontWeight = FontWeight(640))) { append(alert.user.name) }; append(" ") }
-                append(words)
+                val first = alert.user.name
+                val second = same.getOrNull(1)?.user?.name.orEmpty()
+                val text = when {
+                    alert.type == "removed" -> words
+                    same.size == 2 -> T("{0} and {1} liked your post", first, second)
+                    same.size > 2 -> T("{0} and {1} others liked your post", first, same.size - 1)
+                    else -> "$first $words"
+                }
+                append(text)
+                val bold = SpanStyle(fontWeight = FontWeight(640))
+                val at = if (alert.type == "removed") -1 else text.indexOf(first)
+                if (at >= 0) addStyle(bold, at, at + first.length)
+                val then = if (same.size == 2 && at >= 0) text.indexOf(second, at + first.length) else -1
+                if (then >= 0) addStyle(bold, then, then + second.length)
                 withStyle(SpanStyle(color = look.faint)) { append("  " + ago(alert.at)) }
             }, line = 1.32f)
             if (alert.text.isNotEmpty()) Txt(alert.text, Modifier.padding(top = 2.dp), size = 14, color = look.soft, lines = 1)
         }
-        if (alert.unread) Box(Modifier.padding(start = 10.dp).size(8.dp).clip(CircleShape).background(look.accent))
+        if (alert.follow != null) FollowButton(alert.user.copy(follow = alert.follow), { onFollow(alert.user.id, it) }, Modifier.padding(start = 10.dp), back = true)
+        else if (alert.photo.isNotEmpty()) Picture(alert.photo, null, Modifier.padding(start = 12.dp).size(46.dp).clip(RoundedCornerShape(11.dp)))
     }
 }

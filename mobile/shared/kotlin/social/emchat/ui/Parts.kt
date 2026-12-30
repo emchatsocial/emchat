@@ -1,5 +1,7 @@
 package social.emchat.ui
 
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.offset
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
@@ -36,6 +38,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -203,6 +206,14 @@ fun TopBar(title: String, modifier: Modifier = Modifier, line: Boolean = false, 
     }
 }
 
+/** The red number on a button. */
+@Composable
+fun BoxScope.Count(count: Int) {
+    if (count > 0) Box(Modifier.align(Alignment.Center).offset(x = 11.dp, y = (-10).dp).height(17.dp).clip(CircleShape).background(look.like).padding(horizontal = 5.dp), Alignment.Center) {
+        Txt(if (count > 99) "99+" else "$count", size = 11, weight = 700, color = Color.White, line = 1f)
+    }
+}
+
 /** The large title of a main tab. */
 @Composable
 fun BigTitle(text: String, modifier: Modifier = Modifier, tools: @Composable RowScope.() -> Unit = {}) {
@@ -342,11 +353,11 @@ fun Note(text: String?, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun FollowButton(person: Person, onChange: (String) -> Unit, modifier: Modifier = Modifier, small: Boolean = true) {
+fun FollowButton(person: Person, onChange: (String) -> Unit, modifier: Modifier = Modifier, small: Boolean = true, back: Boolean = false) {
     val app = LocalApp.current
     if (person.self || person.id == app.me.id) return
     val on = person.follow != "none"
-    val text = when (person.follow) { "accepted" -> T("Following"); "pending" -> T("Requested"); else -> T("Follow") }
+    val text = when (person.follow) { "accepted" -> T("Following"); "pending" -> T("Requested"); else -> if (back) T("Follow back") else T("Follow") }
     val tap: () -> Unit = {
         app.device.feel(social.emchat.Feel.TAP)
         val before = person.follow

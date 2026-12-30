@@ -1,5 +1,14 @@
 package social.emchat.ui
 
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -48,7 +57,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -144,12 +152,27 @@ fun FeedTab() {
     val following = keep("following") { intArrayOf(app.me.following) }
     LaunchedEffect(app.me.following) { if (following[0] != app.me.following) { following[0] = app.me.following; list.refresh() } }
 
+    // The top row moves away while reading and comes back with the first swipe the other way
+    val clock = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val head = with(LocalDensity.current) { HEAD.toPx() }
+    var away by remember { mutableFloatStateOf(0f) }
+    val moves = remember(head) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                away = (away + available.y).coerceIn(-head, 0f)
+                return Offset.Zero
+            }
+        }
+    }
+    val shift = { if (state.firstVisibleItemIndex == 0) maxOf(away, -state.firstVisibleItemScrollOffset.toFloat()) else away }
+    val over by remember { derivedStateOf { state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 8 } }
+
     val none = list.loaded && list.ids.none { it in app.posts }
     Box(Modifier.fillMaxSize().background(look.page)) {
-        Box(Modifier.fillMaxWidth().height(if (none) 720.dp else 420.dp).background(Brush.verticalGradient(0f to look.top, .3f to look.top.copy(alpha = .82f), 1f to look.top.copy(alpha = 0f))))
         Middle {
-            PullToRefreshBox(list.refreshing, { list.refresh(true) }, Modifier.fillMaxSize()) {
-                val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp
+            val pull = rememberPullToRefreshState()
+            val top = clock + HEAD
+            PullToRefreshBox(list.refreshing, { list.refresh(true) }, Modifier.fillMaxSize().nestedScroll(moves), pull, indicator = { PullToRefreshDefaults.Indicator(pull, list.refreshing, Modifier.align(Alignment.TopCenter).padding(top = top)) }) {
                 LazyColumn(Modifier.fillMaxSize(), state, PaddingValues(top = top, bottom = barRoom().calculateBottomPadding())) {
                     if (none) item(key = "welcome") {
                         Column(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 22.dp)) {
@@ -162,9 +185,25 @@ fun FeedTab() {
                     if (list.loaded && list.next == null) item(key = "end") { End(!none) }
                 }
             }
+            HomeHead(Modifier.padding(top = clock).graphicsLayer { translationY = shift(); alpha = 1 + shift() / head }, over)
         }
         // Posts pass under the clock and battery without getting in their way
-        Box(Modifier.fillMaxWidth().height(WindowInsets.statusBars.asPaddingValues().calculateTopPadding()).background(look.top.copy(alpha = .94f)))
+        Box(Modifier.fillMaxWidth().height(clock).background(look.page.copy(alpha = .94f)))
+    }
+}
+
+private val HEAD = 54.dp
+
+/** The top of Home: where you are, and the way to the chats. [over]: posts are passing underneath. */
+@Composable
+private fun HomeHead(modifier: Modifier, over: Boolean) {
+    val app = LocalApp.current
+    Row(modifier.fillMaxWidth().height(HEAD).background(if (over) look.page.copy(alpha = .985f) else Color.Transparent).padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Txt(T("Home"), Modifier.weight(1f), size = 25, weight = 700, lines = 1, line = 1.2f)
+        Box {
+            Tool(Icons.chat, T("Chats"), size = 26, box = 48.dp) { app.nav.open(Page.ChatsPage) }
+            Count(app.pulse.messages + app.pulse.requests)
+        }
     }
 }
 

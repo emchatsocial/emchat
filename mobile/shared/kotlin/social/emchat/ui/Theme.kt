@@ -33,8 +33,6 @@ class Look(
     val pressed: Color,
     /** The floating bar at the bottom. */
     val bar: Color,
-    /** The sky behind the top of Home; it fades into [page]. */
-    val top: Color,
     val line: Color,
     val text: Color,
     val soft: Color,
@@ -51,7 +49,7 @@ class Look(
 
 val Night = Look(
     dark = true,
-    page = Color(0xFF080C1A), card = Color(0xFF10172E), raised = Color(0xFF19223F), pressed = Color(0xFF253056), bar = Color(0xFF141C37), top = Color(0xFF0B143D),
+    page = Color(0xFF080C1A), card = Color(0xFF10172E), raised = Color(0xFF19223F), pressed = Color(0xFF253056), bar = Color(0xFF141C37),
     line = Color(0x1CA0B9FF), text = Color(0xFFF2F5FC), soft = Color(0xFF9CA9C9), faint = Color(0xFF7583A6),
     accent = Color(0xFF8DB0FF), action = Color(0xFFF2F4F9), onAction = Color(0xFF080C1A),
     mine = Color(0xFF3558C8), onMine = Color(0xFFFFFFFF),
@@ -60,7 +58,7 @@ val Night = Look(
 
 val Day = Look(
     dark = false,
-    page = Color(0xFFEDF1F7), card = Color(0xFFFFFFFF), raised = Color(0xFFDFE5EF), pressed = Color(0xFFCFD8E6), bar = Color(0xFFFFFFFF), top = Color(0xFFCFE1F1),
+    page = Color(0xFFEDF1F7), card = Color(0xFFFFFFFF), raised = Color(0xFFDFE5EF), pressed = Color(0xFFCFD8E6), bar = Color(0xFFFFFFFF),
     line = Color(0x14000A20), text = Color(0xFF0B0E16), soft = Color(0xFF525B70), faint = Color(0xFF717B91),
     accent = Color(0xFF2F5BD8), action = Color(0xFF0B0E16), onAction = Color(0xFFFFFFFF),
     mine = Color(0xFF2F5BD8), onMine = Color(0xFFFFFFFF),

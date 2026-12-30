@@ -233,7 +233,7 @@ final class ApiController extends Controller
     {
         $uid = (int) $this->user()['id'];
         $items = Notification::list($uid, 60);
-        $snippets = $this->snippets($items);
+        $about = Notification::details($items, $uid);
         $requests = Social::pendingRequests($uid);
         if (Request::boolean('read')) {
             Notification::markAllRead($uid);
@@ -246,29 +246,13 @@ final class ApiController extends Controller
                 'type'    => $n['type'],
                 'user'    => $this->personOut(['id' => $n['actor_id']] + $n),
                 'subject' => $n['subject_id'] === null ? null : (int) $n['subject_id'],
-                'text'    => $snippets[(int) $n['subject_id']] ?? '',
+                'text'    => $about['posts'][(int) $n['subject_id']]['text'] ?? '',
+                'photo'   => $about['posts'][(int) $n['subject_id']]['photo'] ?? '',
+                'follow'  => $n['type'] === 'follow' ? $about['people'][(int) $n['actor_id']] : null,
                 'at'      => strtotime($n['created_at']),
                 'unread'  => $n['read_at'] === null,
             ], $items),
         ]);
-    }
-
-    /** The start of each post a notification is about. Only posts this member can see are in their notifications. */
-    private function snippets(array $items): array
-    {
-        $ids = [];
-        foreach ($items as $n) {
-            if (in_array($n['type'], ['like', 'comment', 'mention'], true) && $n['subject_id']) {
-                $ids[(int) $n['subject_id']] = true;
-            }
-        }
-        $out = [];
-        $uid = (int) $this->user()['id'];
-        foreach (array_keys($ids) as $id) {
-            $post = Post::find($id, $uid);
-            $out[$id] = $post ? mb_substr(trim((string) $post['body']), 0, 140) : '';
-        }
-        return $out;
     }
 
     /** GET /api/privacy: the switches plus who is blocked and muted. */

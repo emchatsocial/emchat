@@ -9,6 +9,7 @@ $rows = [
 $done = count(array_filter($steps)); ?>
 <div class="page-head page-head--home">
   <h1><?= t('Home') ?></h1>
+  <a class="homechats" href="<?= e(url('/messages')) ?>" data-badge="messages" aria-label="<?= t('Messages') ?>"><?= icon('chat', '', 26) ?></a>
 </div>
 
 <?php if (!$posts): ?>

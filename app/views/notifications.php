@@ -43,26 +43,38 @@ $lastGroup = '';
             'message' => url('/messages/' . (int) $n['subject_id']),
             default => $n['subject_id'] ? url('/p/' . (int) $n['subject_id']) : '#',
         };
-        $ts = strtotime($n['created_at']);
-        $group = $ts >= strtotime('today') ? t('Today') : ($ts >= strtotime('-7 days') ? t('This week') : t('Earlier'));
+        $group = t($n['day']); // Today, This week, Earlier
+        $about = $details['posts'][(int) $n['subject_id']] ?? ['text' => '', 'photo' => ''];
+        $name = '<strong>' . e($n['display_name']) . '</strong>';
+        $more = array_values($n['more']);
+        $follow = $n['type'] === 'follow' ? $details['people'][(int) $n['actor_id']] : null;
       ?>
       <?php if ($group !== $lastGroup): $lastGroup = $group; ?><h2 class="notif-group"><?= e($group) ?></h2><?php endif; ?>
-      <a class="notif notif--<?= e($n['type']) ?> <?= $n['read_at'] ? '' : 'is-unread' ?>" href="<?= e($href) ?>">
+      <div class="notif notif--<?= e($n['type']) ?> <?= $n['read_at'] ? '' : 'is-unread' ?>">
         <span class="notif__who">
-          <?= $view->partial('avatar', ['u' => $n, 'size' => 'md']) ?>
+          <?php if ($more): ?><span class="notif__pair"><?= $view->partial('avatar', ['u' => $more[0], 'size' => 'sm']) ?><?= $view->partial('avatar', ['u' => $n, 'size' => 'sm']) ?></span><?php else: ?><?= $view->partial('avatar', ['u' => $n, 'size' => 'md']) ?><?php endif; ?>
           <span class="notif__kind"><?= icon($kindIcon[$n['type']] ?? 'bell-fill', '', 12) ?></span>
         </span>
         <div class="notif__text">
           <?php if ($n['type'] === 'removed'): ?>
-            <strong><?= t('Your post was removed') ?></strong>
+            <a class="notif__go" href="<?= e($href) ?>"><strong><?= t('Your post was removed') ?></strong></a>
             <span><?= t('It looked like crypto promotion. If that\'s a mistake, tap here to contact us.') ?></span>
           <?php else: ?>
-            <strong><?= e($n['display_name']) ?></strong>
-            <span><?= e($verb[$n['type']] ?? t('did something')) ?></span>
+            <a class="notif__go" href="<?= e($href) ?>"><?php
+              if (count($more) === 1) { echo t('{0} and {1} liked your post', [$name, '<strong>' . e($more[0]['display_name']) . '</strong>']); }
+              elseif ($more) { echo t('{0} and {1} others liked your post', [$name, count($more)]); }
+              else { echo $name . ' ' . e($verb[$n['type']] ?? t('did something')); }
+            ?></a>
           <?php endif; ?>
           <time><?= e(time_ago($n['created_at'])) ?></time>
+          <?php if ($about['text'] !== ''): ?><p class="notif__post"><?= e($about['text']) ?></p><?php endif; ?>
         </div>
-      </a>
+        <?php if ($follow !== null): ?>
+          <form method="post" action="<?= e(url(($follow === 'none' ? '/x/follow/' : '/x/unfollow/') . $n['username'])) ?>" data-ajax="follow"><?= csrf_field() ?><button class="btn <?= $follow === 'none' ? 'btn--primary' : 'btn--ghost' ?> btn--sm" data-follow><?= $follow === 'accepted' ? t('Following') : ($follow === 'pending' ? t('Requested') : t('Follow back')) ?></button></form>
+        <?php elseif ($about['photo'] !== ''): ?>
+          <img class="notif__photo" src="<?= e($about['photo']) ?>" alt="" width="46" height="46" loading="lazy">
+        <?php endif; ?>
+      </div>
     <?php endforeach; ?>
   <?php endif; ?>
 </section>

@@ -1,5 +1,6 @@
 package social.emchat.ui
 
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -84,21 +85,21 @@ val Chat.name get() = if (group) title.ifEmpty { T("Group") } else other?.name.o
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ChatsTab() {
+fun ChatsScreen() {
     val app = LocalApp.current
     val state = keep { ChatsState(app) }
     var words by rememberSaveable { mutableStateOf("") }
     var requests by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf<Chat?>(null) }
-    val here = app.nav.stack.isEmpty() && app.nav.tab == Tab.CHATS && app.active
+    val here = app.nav.stack.lastOrNull()?.page == Page.ChatsPage && app.active
     LaunchedEffect(here) { if (here && app.vaultState == Vault.State.LOCKED && !app.hasPin) app.checkVault() }
     LaunchedEffect(here, app.vaultState, app.unlocks) { while (here) { state.load(); delay(6000) } }
 
     val list = state.list
     Column(Modifier.fillMaxSize()) {
-        BigTitle(T("Chats")) { Tool(Icons.edit, T("New chat")) { app.nav.open(Page.NewChatPage) } }
+        TopBar(T("Chats")) { Tool(Icons.edit, T("New chat")) { app.nav.open(Page.NewChatPage) } }
         PullToRefreshBox(state.refreshing, { state.refreshing = true; app.go { state.load(); state.refreshing = false } }, Modifier.weight(1f)) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = barRoom()) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())) {
                 if (list == null) {
                     if (state.error != null) item { Failed(state.error) { app.go { state.load() } } } else items(7) { BoneRow(54.dp) }
                     return@LazyColumn
@@ -282,7 +283,7 @@ fun GroupScreen(id: Long) {
         }
     }
     when (what) {
-        "leave" -> Confirm(T("Leave this group?"), T("You won't receive new messages. An admin can add you again."), T("Leave group"), { what = "" }) { app.go { app.api.post<Answer>("/chats/$id/leave"); app.nav.reset(); app.nav.tab = Tab.CHATS } }
+        "leave" -> Confirm(T("Leave this group?"), T("You won't receive new messages. An admin can add you again."), T("Leave group"), { what = "" }) { app.go { app.api.post<Answer>("/chats/$id/leave"); app.nav.reset(); app.nav.open(Page.ChatsPage) } }
         "rename" -> Panel({ what = "" }, T("Group name")) { close ->
             Column(Modifier.padding(horizontal = 24.dp).windowInsetsPadding(WindowInsets.ime)) {
                 Entry(name, { name = it }, T("Group name"), limit = 80)

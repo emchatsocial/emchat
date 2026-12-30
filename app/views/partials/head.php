@@ -113,7 +113,7 @@ $js = static fn (string $text): string => json_encode(t($text), JSON_HEX_TAG | J
 <link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/css/app.css?v=118" as="style">
 <link rel="stylesheet" href="/assets/css/app.css?v=118">
-<link rel="stylesheet" href="/assets/css/ui.css?v=16">
+<link rel="stylesheet" href="/assets/css/ui.css?v=17">
 <script nonce="<?= e(csp_nonce()) ?>">
 (function(){var d=document.documentElement;try{var t=localStorage.getItem('emc-theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';d.dataset.theme=(t==='light'||t==='dark')?t:'dark';var z=localStorage.getItem('emc-size');if(z==='s'||z==='l')d.dataset.size=z;}catch(e){d.dataset.theme='dark';}
 try{d.classList.add('js');}catch(e){}})();

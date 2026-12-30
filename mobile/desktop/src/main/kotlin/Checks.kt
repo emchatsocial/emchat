@@ -82,10 +82,14 @@ fun main(args: Array<String>) {
         val p = phone("check-posts", "egzon")
         val app = p.app
         p.see("Ana Dimitrova")
+        // what is new pops up over the bell once, and goes away again
+        p.until("the bubble") { app.announced > 0 }; p.run(700); p.shot("bubble"); check("the bubble told about everything", app.announced == app.news.maxOf { it.at })
         // the menu stays where it is, however far the feed is scrolled
-        val menu = p.nodes("Notifications").last().boundsInRoot
-        repeat(3) { p.swipe(p.at(.5f, .75f), p.at(.5f, .25f)); check("menu in place while scrolling, ${it + 1}", p.nodes("Notifications").lastOrNull()?.boundsInRoot == menu); p.run(500) }
-        check("menu in place after scrolling", p.nodes("Notifications").lastOrNull()?.boundsInRoot == menu && p.nodes("Second photo post").isEmpty()); p.shot("feed-down")
+        val menu = p.nodes("Profile").last().boundsInRoot
+        repeat(3) { p.swipe(p.at(.5f, .75f), p.at(.5f, .25f)); check("menu in place while scrolling, ${it + 1}", p.nodes("Profile").lastOrNull()?.boundsInRoot == menu); p.run(500) }
+        check("menu in place after scrolling", p.nodes("Profile").lastOrNull()?.boundsInRoot == menu && p.nodes("Second photo post").isEmpty()); p.shot("feed-down")
+        check("the top row is out of the way while reading", p.nodes("Chats").all { it.boundsInRoot.top < 0f || it.boundsInRoot.height < 4f })
+        p.swipe(p.at(.5f, .3f), p.at(.5f, .5f)); p.shot("feed-up"); check("a swipe up brings the chat button back", p.nodes("Chats").last().boundsInRoot.top >= 0f)
         p.tap("Home"); p.run(1200); check("Home leads back to the top", p.nodes("Second photo post").isNotEmpty())
         // like by button and by double tap
         val first = app.posts.values.first { it.body == "Second photo post" }
@@ -119,7 +123,7 @@ fun main(args: Array<String>) {
         check("deleted here", mine.id !in app.posts)
         check("deleted on the server", runCatching { app.api.get<Answer>("/posts/${mine.id}") }.exceptionOrNull() is ApiError)
         // search and follow
-        p.tap("Search"); p.see("Find people you know"); p.type("stef"); p.see("Stefan Iliev"); p.run(300)
+        p.tap("Search"); p.see("Find people you know"); check("search is in the menu", app.nav.tab == Tab.SEARCH && app.nav.stack.isEmpty()); p.type("stef"); p.see("Stefan Iliev"); p.run(300)
         p.tap("Follow", 0); p.run(400); p.see("Following")
         p.tap("Following"); p.run(400); p.see("Follow")
         p.type("zzzz"); p.see("No results")
@@ -130,7 +134,13 @@ fun main(args: Array<String>) {
         check("pinned comes first on the server", app.api.get<Answer>("/users/egzon/posts").posts.first().let { it.id == oldest && it.pinned == true })
         p.tap("More", 0); p.see("Unpin from profile"); p.shot("pin-menu"); p.tap("Unpin from profile"); p.gone("Pinned"); p.run(500)
         check("the order on screen", p.nodes("A newer post").isNotEmpty() && p.nodes(body).isNotEmpty() && p.nodes("A newer post").last().boundsInRoot.top < p.nodes(body).last().boundsInRoot.top); check("unpinned", own.size == 2 && app.api.get<Answer>("/users/egzon/posts").posts.map { it.id } == own)
-        app.nav.select(Tab.HOME); p.run(500); p.see("Notifications"); p.tap("Notifications"); p.see("Mira Koleva"); check("the number goes away", app.pulse.notifications == 0)
+        // the bell: its number, the bubble, and the list behind it
+        app.look(); val kinds = app.news.map { it.type }; val unread = app.pulse.notifications
+        check("the bell knows what is new", unread > 0 && app.news.size == unread && "message" !in kinds)
+        app.nav.select(Tab.HOME); p.run(500)
+        p.tap("Notifications"); check("the bell opens the notifications", app.nav.tab == Tab.ALERTS); p.see("Mira Koleva"); p.run(400); p.shot("alerts-check"); check("the number goes away", app.pulse.notifications == 0 && app.news.isEmpty())
+        app.look(); check("the server counts them as seen", app.pulse.notifications == 0 && app.news.isEmpty())
+        p.tap("Home"); p.run(400); p.tap("Chats"); p.see("Friday dinner"); check("chats open from the top of Home", app.nav.stack.last().page == Page.ChatsPage); p.back(); p.run(400); check("and lead back to Home", app.nav.stack.isEmpty() && app.nav.tab == Tab.HOME)
         // profile: private account, block and unblock
         app.nav.open(Page.ProfilePage("elena")); p.see("This account is private"); p.shot("private"); app.nav.back(); p.run(500)
         app.nav.open(Page.ProfilePage("stefan")); p.see("@stefan"); p.run(400); p.tap("More"); p.tap("Block @stefan"); p.tap("Block"); p.see("You blocked @stefan")
@@ -166,7 +176,7 @@ fun main(args: Array<String>) {
         val id = a.app.api.post<Answer>("/chats", "username" to "luka").id
         a.app.nav.open(Page.ChatPage(id)); a.see("End-to-end encrypted")
         a.type("Hello from Ana"); a.tap("Send"); a.see("Sent")
-        l.app.nav.select(Tab.CHATS); l.run(300)
+        l.app.nav.open(Page.ChatsPage); l.run(300)
         l.until("chat in the list or request") { l.nodes("Ana Dimitrova").isNotEmpty() || l.nodes("Message requests").isNotEmpty() }
         val request = l.nodes("Message requests").isNotEmpty()
         l.app.nav.open(Page.ChatPage(id)); l.see("Hello from Ana")
@@ -229,7 +239,7 @@ fun main(args: Array<String>) {
         a.tap("Add people"); a.run(400); a.type("ana"); a.see("Ana Dimitrova"); a.tap("Ana Dimitrova"); a.tap("Add"); a.see("3 members"); a.shot("group-details")
         l.app.nav.reset(); l.app.nav.open(Page.ChatPage(g)); l.see("Checked group"); l.run(800); l.shot("group-invite"); if (l.nodes("Accept").isNotEmpty()) { l.tap("Accept"); l.run(900) }; l.type("Hi all"); l.tap("Send"); l.see("Hi all"); l.see("3 members · Encrypted")
         l.app.nav.open(Page.GroupPage(g)); l.see("Leave group"); l.tap("Leave group"); l.tap("Leave group"); l.run(800)
-        check("left the group", l.app.nav.stack.isEmpty() && l.app.api.get<social.emchat.ChatList>("/chats").chats.none { it.id == g })
+        check("left the group", l.app.nav.stack.single().page == Page.ChatsPage && l.app.api.get<social.emchat.ChatList>("/chats").chats.none { it.id == g })
     }
 
     suspend fun signup() {
@@ -264,7 +274,7 @@ fun main(args: Array<String>) {
         check("account made", p.app.me.username == name && p.app.me.name == "Test Person")
         p.until("a key") { p.app.vaultState == Vault.State.READY }
         check("the first steps", listOf("Set up your account", "0/4", "Add a profile photo", "Share your first post", "Invite friends").all { p.nodes(it).isNotEmpty() }); p.tap("Find people you know"); p.see("Search by name or username.")
-        p.tap("Chats"); p.see("No chats yet"); p.shot("no-chats")
+        p.back(); p.tap("Chats"); p.see("No chats yet"); p.shot("no-chats")
         // restarting keeps the member signed in, also without a connection
         val again = Phone(DesktopDevice(server, File(data, "check-new"), "en").apply { nextPhotos = emptyList() }, File(shots))
         again.app.api.offline = true
@@ -272,9 +282,10 @@ fun main(args: Array<String>) {
         again.app.api.offline = false
         again.tap("Try again"); again.see("Welcome to EMChat")
         // a session ended elsewhere sends the member back to sign-in
-        p.app.api.post<Answer>("/auth/logout"); again.app.nav.select(Tab.CHATS); again.see("Create account")
+        val member = p.app.me.id
+        p.app.api.post<Answer>("/auth/logout"); again.app.nav.open(Page.ChatsPage); again.see("Create account")
         check("token removed from the device", again.device.load("token") == null)
-        val key = again.device.load("keys-${p.app.me.id}")
+        val key = again.device.load("keys-$member")
         check("the key stays on the device", key != null)
         // delete the account
         again.tap("Sign in"); again.see("Email address"); again.type("$name@example.test"); again.tap("Continue"); again.see("Check your email"); again.type(lastCode()); again.see("Home")

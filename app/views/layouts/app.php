@@ -35,14 +35,13 @@ $selfPath = '/@' . $user['username'];
   <a href="<?= e(url('/feed')) ?>" aria-label="<?= t('Home') ?>" class="<?= $on('/feed') ? 'is-active' : '' ?>"><?= icon($on('/feed') ? 'home-fill' : 'home', '', 26) ?></a>
   <a href="<?= e(url('/explore')) ?>" aria-label="<?= t('Search') ?>" class="<?= $on('/explore') ? 'is-active' : '' ?>"><?= icon($on('/explore') ? 'search-fill' : 'search', '', 26) ?></a>
   <button data-open-composer type="button" aria-label="<?= t('New post') ?>" class="tabbar__post"><?= icon('plus', '', 24) ?></button>
-  <a href="<?= e(url('/notifications')) ?>" aria-label="<?= t('Notifications') ?>" data-badge="notifications" class="<?= $on('/notifications') ? 'is-active' : '' ?>"><?= icon($on('/notifications') ? 'bell-fill' : 'bell', '', 26) ?></a>
-  <a href="<?= e(url('/messages')) ?>" aria-label="<?= t('Messages') ?>" data-badge="messages" class="<?= $on('/messages') ? 'is-active' : '' ?>"><?= icon($on('/messages') ? 'chat-fill' : 'chat', '', 26) ?></a>
+  <a href="<?= e(url('/notifications')) ?>" aria-label="<?= t('Notifications') ?>" data-badge="notifications" class="tabbar__bell <?= $on('/notifications') ? 'is-active' : '' ?>"><?= icon($on('/notifications') ? 'bell-fill' : 'bell', '', 26) ?><span class="newsup" data-news hidden aria-hidden="true"><span class="newsup__faces"></span><?php foreach (['likes' => 'heart-fill', 'replies' => 'chat-fill', 'people' => 'user-fill', 'other' => 'bell-fill'] as $kind => $sign): ?><span data-news-kind="<?= $kind ?>"><?= icon($sign, '', 17) ?><b></b></span><?php endforeach; ?></span></a>
   <a href="<?= e(url('@' . $user['username'])) ?>" aria-label="<?= t('Profile') ?>" class="tabbar__profile <?= $on($selfPath) || $on('/settings') ? 'is-active' : '' ?>"><?= $view->partial('avatar', ['u' => $user, 'size' => 'xs']) ?></a>
 </nav>
 
 <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
 
-<script src="/assets/js/app.js?v=79" defer></script>
+<script src="/assets/js/app.js?v=80" defer></script>
 <script src="/assets/js/ui.js?v=5" defer></script>
 <?php if (\App\Models\E2E::enabledFor($user)): ?><script src="/assets/js/e2e.js?v=11" defer></script><?php endif; ?>
 </body>

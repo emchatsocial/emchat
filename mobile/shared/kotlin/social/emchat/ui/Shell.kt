@@ -1,8 +1,17 @@
 package social.emchat.ui
 
+import androidx.compose.animation.core.keyframes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import kotlinx.coroutines.delay
+import social.emchat.Alert
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -30,8 +39,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -50,7 +61,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import coil3.ImageLoader
@@ -197,7 +207,6 @@ private fun Tabs(saved: androidx.compose.runtime.saveable.SaveableStateHolder) {
                         Tab.HOME -> FeedTab()
                         Tab.SEARCH -> Middle { SearchTab() }
                         Tab.ALERTS -> Middle { AlertsTab() }
-                        Tab.CHATS -> Middle { ChatsTab() }
                         Tab.ME -> Middle { ProfileScreen(app.me.username, tab = true) }
                     }
                 }
@@ -209,40 +218,85 @@ private fun Tabs(saved: androidx.compose.runtime.saveable.SaveableStateHolder) {
     }
 }
 
-/** The floating bar: the button for a new post exactly in the middle, two places left of it and three right. */
+/** The small floating bar: five places close together with the button for a new post in the middle. */
 @Composable
 private fun TabBar(modifier: Modifier) {
     val app = LocalApp.current
     val shape = RoundedCornerShape(30.dp)
+    val up = newsUp()
+    val swing = remember { Animatable(0f) }
+    LaunchedEffect(up) { if (up) swing.animateTo(0f, keyframes { durationMillis = 1000; 0f at 120; 16f at 220; -14f at 360; 11f at 500; -7f at 650; 4f at 800 }) }
 
     BoxWithConstraints(modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(start = 10.dp, end = 10.dp, bottom = 14.dp)) {
-        val plus = 56.dp
-        // Search takes two places, so both ends keep the same margin and the plus stays in the middle
-        val spot = ((maxWidth - 16.dp).coerceAtMost(376.dp) - plus) / 6
-        val pill = (spot - 2.dp).coerceAtMost(52.dp)
-        val middle = when (app.nav.tab) { Tab.HOME -> spot * .5f; Tab.SEARCH -> spot * 2; Tab.ALERTS -> spot * 3.5f + plus; Tab.CHATS -> spot * 4.5f + plus; Tab.ME -> spot * 5.5f + plus }
-        val glide by animateDpAsState(middle - pill / 2, spring(dampingRatio = .78f, stiffness = 480f))
+        val spot = ((maxWidth - 14.dp) / 5).coerceAtMost(56.dp)
+        val pill = 52.dp
+        val place = when (app.nav.tab) { Tab.HOME -> 0; Tab.SEARCH -> 1; Tab.ALERTS -> 3; Tab.ME -> 4 }
+        val glide by animateDpAsState(spot * place + (spot - pill) / 2, spring(dampingRatio = .78f, stiffness = 480f))
         Box(Modifier.dropShadow(shape, Shadow(radius = 18.dp, color = Color.Black.copy(alpha = if (look.dark) .5f else .14f), offset = DpOffset(0.dp, 5.dp))).clip(shape).background(look.bar).border(1.dp, look.line, shape).padding(horizontal = 7.dp)) {
             Box(Modifier.offset(x = glide).size(pill, 60.dp), Alignment.Center) { Box(Modifier.size(pill, 42.dp).clip(RoundedCornerShape(21.dp)).background(look.pressed.copy(alpha = if (look.dark) .75f else 1f))) }
             Row(Modifier.height(60.dp), verticalAlignment = Alignment.CenterVertically) {
                 @Composable
-                fun Spot(tab: Tab, icon: ImageVector, on: ImageVector, label: String, width: Dp, count: Int = 0) {
+                fun Spot(tab: Tab, icon: ImageVector, on: ImageVector, label: String, count: Int = 0, turn: () -> Float = { 0f }) {
                     val here = app.nav.tab == tab
-                    Box(Modifier.size(width, 60.dp).press(scale = .86f) { app.device.feel(Feel.TAP); app.nav.select(tab) }, Alignment.Center) {
-                        Glyph(if (here) on else icon, label, if (here) look.text else look.soft, 25)
-                        if (count > 0) Box(Modifier.align(Alignment.Center).offset(x = 11.dp, y = (-10).dp).height(17.dp).clip(CircleShape).background(look.like).padding(horizontal = 5.dp), Alignment.Center) {
-                            Txt(if (count > 99) "99+" else "$count", size = 11, weight = 700, color = Color.White, line = 1f)
-                        }
+                    Box(Modifier.size(spot, 60.dp).press(scale = .86f) { app.device.feel(Feel.TAP); app.nav.select(tab) }, Alignment.Center) {
+                        Box(Modifier.graphicsLayer { rotationZ = turn(); transformOrigin = TransformOrigin(.5f, .08f) }) { Glyph(if (here) on else icon, label, if (here) look.text else look.soft, 26) }
+                        Count(count)
                     }
                 }
-                Spot(Tab.HOME, Icons.home, Icons.homeOn, T("Home"), spot)
-                Spot(Tab.SEARCH, Icons.search, Icons.searchOn, T("Search"), spot * 2)
-                Box(Modifier.size(plus, 60.dp), Alignment.Center) {
-                    Tool(Icons.plus, T("New post"), color = look.onAction, back = look.action, size = 22, box = 42.dp) { app.device.feel(Feel.TAP); app.nav.open(Page.ComposePage()) }
+                Spot(Tab.HOME, Icons.home, Icons.homeOn, T("Home"))
+                Spot(Tab.SEARCH, Icons.search, Icons.searchOn, T("Search"))
+                Box(Modifier.size(spot, 60.dp), Alignment.Center) {
+                    Tool(Icons.plus, T("New post"), color = look.onAction, back = look.action, size = 23, box = 46.dp) { app.device.feel(Feel.TAP); app.nav.open(Page.ComposePage()) }
                 }
-                Spot(Tab.ALERTS, Icons.bell, Icons.bellOn, T("Notifications"), spot, app.pulse.notifications)
-                Spot(Tab.CHATS, Icons.chat, Icons.chatOn, T("Chats"), spot, app.pulse.messages + app.pulse.requests)
-                Spot(Tab.ME, Icons.person, Icons.personOn, T("Profile"), spot)
+                Spot(Tab.ALERTS, Icons.bell, Icons.bellOn, T("Notifications"), app.news.size) { swing.value }
+                Spot(Tab.ME, Icons.person, Icons.personOn, T("Profile"))
+            }
+        }
+        Bubble(up, 7.dp + spot * 3.5f, faces = maxWidth >= 336.dp)
+    }
+}
+
+/** True for a few seconds when something new has come in under the bell. */
+@Composable
+private fun newsUp(): Boolean {
+    val app = LocalApp.current
+    var up by remember { mutableStateOf(false) }
+    val newest = app.news.maxOfOrNull { it.at } ?: 0L
+    val free = app.nav.stack.isEmpty() && app.nav.tab != Tab.ALERTS
+    LaunchedEffect(newest, free) {
+        if (!free || newest <= app.announced) { up = false; return@LaunchedEffect }
+        delay(700)
+        app.announced = newest
+        up = true
+        delay(6000)
+        up = false
+    }
+    return up
+}
+
+/** Pops up over the bell: who it was, and how many likes, replies and followers. [middle] is where the bell is. */
+@Composable
+private fun Bubble(up: Boolean, middle: Dp, faces: Boolean) {
+    val app = LocalApp.current
+    val size by animateFloatAsState(if (up) 1f else 0f, if (up) spring(dampingRatio = .6f, stiffness = 420f) else tween(170))
+    val kept = remember { arrayOf<List<Alert>>(emptyList()) } // still there while it shrinks away
+    if (app.news.isNotEmpty()) kept[0] = app.news
+    if (size < .02f) return
+    fun count(vararg types: String) = kept[0].count { it.type in types }
+    val kinds = listOf(Icons.heartOn to count("like"), Icons.chatOn to count("comment", "mention"), Icons.personOn to count("follow", "follow_request"), Icons.bellOn to count("removed")).filter { it.second > 0 }
+    val people = kept[0].filter { it.type != "removed" }.map { it.user }.distinctBy { it.id }.take(2)
+    Box(
+        Modifier.layout { it, _ -> val p = it.measure(Constraints()); layout(0, 0) { p.place(middle.roundToPx() - p.width / 2, -p.height - 5.dp.roundToPx()) } }
+            .graphicsLayer { scaleX = size; scaleY = size; alpha = size.coerceIn(0f, 1f); transformOrigin = TransformOrigin(.5f, 1f) }
+            .clearAndSetSemantics { }.press { app.device.feel(Feel.TAP); app.nav.select(Tab.ALERTS) },
+        Alignment.BottomCenter,
+    ) {
+        Box(Modifier.padding(bottom = 3.dp).size(13.dp).graphicsLayer { rotationZ = 45f }.clip(RoundedCornerShape(3.dp)).background(look.like))
+        Row(Modifier.padding(bottom = 8.dp).height(40.dp).clip(CircleShape).background(look.like).padding(start = 5.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (faces) Row(horizontalArrangement = Arrangement.spacedBy((-10).dp)) { people.forEach { Avatar(it, 30.dp, Modifier.background(look.like, CircleShape).padding(2.dp)) } }
+            kinds.forEach { (icon, count) ->
+                Glyph(icon, null, Color.White, 17, Modifier.padding(start = 9.dp).size(17.dp))
+                Txt("$count", Modifier.padding(start = 4.dp), size = 15, weight = 700, color = Color.White, lines = 1, line = 1f)
             }
         }
     }
@@ -255,6 +309,7 @@ private fun Show(page: Page) {
         is Page.ProfilePage -> ProfileScreen(page.username, tab = false)
         is Page.PeoplePage -> PeopleScreen(page.title, page.path)
         is Page.ChatPage -> ChatScreen(page)
+        Page.ChatsPage -> ChatsScreen()
         Page.NewChatPage -> NewChatScreen()
         is Page.GroupPage -> GroupScreen(page.id)
         Page.SettingsPage -> SettingsScreen()

@@ -142,14 +142,20 @@ html:has(body.app),.app .messenger__scroll,.app .messenger__list,.app .menu{scro
 /* ---------- Page header ---------- */
 .app .page-head{min-height:62px;padding:10px 16px;border-bottom:0;background:color-mix(in srgb,var(--bg) 78%,transparent);
   -webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);justify-content:flex-start}
+.homechats{display:none}
+@media(max-width:720px){.homechats{position:relative;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;color:var(--text);transition:transform .18s var(--ease)}.homechats:active{transform:scale(.9)}}
 .app .page-head h1{font-size:21px;font-weight:700;letter-spacing:-.022em}
 .app .page-head .back{display:grid;place-items:center;width:40px;height:40px;margin:0 6px 0 -8px;border-radius:50%;color:var(--text);font-size:0;overflow:hidden}
 .app .page-head .back:hover{background:var(--surface-2)}
 .app .page-head .back .ic{width:22px;height:22px}
 @media(max-width:720px){
   .app .page-head{min-height:56px;padding:7px 14px}
-  .page-head--home h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .app .page-head--home{position:relative;min-height:calc(10px + env(safe-area-inset-top));padding:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}   /* no bar here: the menu is at the bottom */
+  /* Where you are and the way to the chats. It moves away while reading and comes back when scrolling up. */
+  .app .page-head--home{min-height:calc(54px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 8px 0 18px;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;transition:transform .24s var(--ease),background .2s}
+  .app .page-head--home h1{margin-right:auto;font-size:23px;font-weight:720}
+  .app .page-head--home.is-over{background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+  .app .page-head--home.is-away{transform:translateY(-101%)}
+  .app:has(.page-head--home){overflow-x:clip}   /* hidden would keep the row from sticking */
 }
 
 /* ---------- Home: welcome, first steps, end of the feed ---------- */
@@ -403,6 +409,17 @@ html:has(body.app),.app .messenger__scroll,.app .messenger__list,.app .menu{scro
 .notif__who{position:relative;flex:none;display:flex}
 .notif__kind{position:absolute;right:-4px;bottom:-3px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--action);box-shadow:0 0 0 2.5px var(--bg)}
 .notif--like .notif__kind{background:#e5405e}
+.app .notif{position:relative}
+.notif__go{color:inherit;text-decoration:none}
+.notif__go::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.notif__post{margin:1px 0 0;font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app .notif .notif__text{flex:1}
+.notif form,.notif__photo{flex:none}
+.notif form{position:relative;z-index:1}
+.notif__photo{width:46px;height:46px;border-radius:11px;object-fit:cover}
+.notif__pair{position:relative;display:block;width:44px;height:44px}
+.app .notif__pair .avatar{position:absolute;left:0;top:0;width:31px;height:31px;font-size:12px}
+.app .notif__pair .avatar+.avatar{left:auto;top:auto;right:-2px;bottom:-2px;box-shadow:0 0 0 2.5px var(--bg)}
 .app .notif__text{display:block;font-size:15px;line-height:1.4;min-width:0}
 .app .notif__text time{font-size:14px;white-space:nowrap}
 .notif--request .notif__text>*{display:block}
@@ -598,17 +615,39 @@ a.setrow:hover,button.setrow:hover{background:color-mix(in srgb,var(--text) 5%,t
   .app .tabbar{left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));padding:6px;gap:2px;border-radius:30px;border:1px solid var(--border);
     background:var(--glass);-webkit-backdrop-filter:blur(30px) saturate(1.9);backdrop-filter:blur(30px) saturate(1.9);
     box-shadow:var(--edge-top),0 16px 40px -10px rgba(0,0,0,.45),0 3px 10px -3px rgba(0,0,0,.25);view-transition-name:app-tabbar}
+  /* A small bar around five equal places, the plus exactly in the middle */
+  .app .tabbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;left:0;right:0;width:min(296px,100% - 28px);margin-inline:auto}
+  .app .tabbar a{width:100%;max-width:54px;justify-self:center}
   .app .tabbar{transition:opacity .16s,transform .22s var(--ease)}
   .app:has(details[open]:is(.post__menu,.profile-more,.messenger__menu)) .tabbar{opacity:0;transform:translateY(24px);pointer-events:none}
   .app .tabbar a,.app .tabbar button{height:48px;padding:0;border-radius:24px;color:var(--text);transition:transform .18s var(--ease),background .2s}
   .app .tabbar a:active,.app .tabbar button:active{transform:scale(.9)}
   .app .tabbar a.is-active{background:color-mix(in srgb,var(--text) 10%,transparent)}
   .app .tabbar .ic{width:26px;height:26px}
-  .app .tabbar button.tabbar__post{flex:none;width:58px;height:48px;margin:0 3px;border-radius:24px;background:var(--teal)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.24)}
+  .app .tabbar button.tabbar__post{width:52px;height:48px;justify-self:center;border-radius:24px;background:var(--teal)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.24)}
   .app .tabbar__profile .avatar{width:29px;height:29px;font-size:11.5px}
   .app .tabbar__profile.is-active .avatar{box-shadow:0 0 0 2px var(--text)}
 }
 .app .tabbar__badge{position:absolute;top:4px;right:calc(50% - 21px);min-width:19px;height:19px;padding:0 5px;font-size:11px;font-weight:700;background:#e5405e;color:#fff;box-shadow:0 0 0 2px var(--bg);display:grid;place-items:center;border-radius:999px}
+
+/* The bubble over the bell: who it was, and how many likes, replies and followers */
+.newsup{position:absolute;left:50%;width:max-content;bottom:calc(100% + 15px);z-index:2;display:flex;align-items:center;gap:10px;height:40px;padding:0 14px 0 13px;border-radius:999px;background:#e5405e;color:#fff;white-space:nowrap;
+  box-shadow:0 10px 26px -8px rgba(0,0,0,.5);transform:translateX(-50%) scale(.2);transform-origin:50% calc(100% + 8px);opacity:0;pointer-events:none;transition:transform .17s ease-in,opacity .17s}
+.newsup.is-up{transform:translateX(-50%);opacity:1;transition:transform .42s cubic-bezier(.3,1.55,.5,1),opacity .14s}
+.newsup[hidden],.newsup [hidden]{display:none}
+.newsup::after{content:"";position:absolute;left:calc(50% - 6.5px);bottom:-4px;width:13px;height:13px;border-radius:3px;background:inherit;transform:rotate(45deg)}
+.newsup>span{position:relative;z-index:1;display:flex;align-items:center;gap:4px}
+.app .tabbar .newsup .ic{width:17px;height:17px}
+.newsup b{font-size:15px;font-weight:700;line-height:1}
+.newsup__faces:empty{display:none}
+.newsup__faces{flex:none;margin-left:-8px;gap:0!important}
+.newsup__faces img{flex:none;width:30px;max-width:none;height:30px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px #e5405e}
+.newsup__faces img+img{margin-left:-12px}
+@media(max-width:359px){.newsup__faces{display:none!important}}
+@media(prefers-reduced-motion:no-preference){.tabbar__bell:has(.newsup.is-up)>.ic{transform-origin:50% 8%;animation:ring 1s .1s ease-in-out}}
+@keyframes ring{12%{transform:rotate(16deg)}26%{transform:rotate(-14deg)}40%{transform:rotate(11deg)}55%{transform:rotate(-7deg)}70%{transform:rotate(4deg)}85%{transform:rotate(-2deg)}}
+.threads__back{display:none}
+@media(max-width:720px){.app .messenger.messenger--list-only{grid-template-columns:minmax(0,1fr)}.app .threads__head{padding:10px 10px 10px 8px}.app .threads__head h2{margin-right:auto}.threads__back{display:grid;place-items:center;flex:none;width:42px;height:42px;margin-right:4px;border-radius:50%;color:var(--text)}}
 
 /* ---------- Toasts and dialogs ---------- */
 .app .toast{border-radius:16px;padding:14px 18px;font-size:15px;background:var(--sheet);border-color:var(--border);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
@@ -660,15 +699,11 @@ a.setrow:hover,button.setrow:hover{background:color-mix(in srgb,var(--text) 5%,t
 :root:not([data-theme="light"]) .app:not(.pub){
   --bg:#080c1a;--surface:#111830;--surface-2:#19223f;--surface-3:#253056;--card:#10172e;--tile:#10172e;
   --border:rgba(160,185,255,.17);--hairline:rgba(160,185,255,.11);--text-2:#bac5de;--muted:#8f9cbc;
-  --glass:rgba(16,23,46,.76);--sheet:rgba(21,29,56,.95)}
+  --glass:rgba(16,23,46,.76);--sheet:rgba(21,29,56,.95);--bar:#080c1a}
 
 /* Phones: every post on its own card */
 @media(max-width:720px){
-  [data-theme="light"] .app:has(.page-head--home){--bg:#edf1f7;--bar:#d5e4f2}
-  .app .shell__main:has(>.page-head--home){background:linear-gradient(180deg,#cfe1f1,var(--bg)) 0 0/100% 300px no-repeat}
-  :root:not([data-theme="light"]) .app:has(.page-head--home){--bar:#0a1238}
-  :root:not([data-theme="light"]) .app .shell__main:has(>.page-head--home){background:linear-gradient(180deg,transparent 30%,var(--bg)) 0 0/100% 400px no-repeat,linear-gradient(180deg,#0a1238,#0b143d 45%,var(--bg)) 0 0/100% 400px no-repeat}
-  :root:not([data-theme="light"]) .app .shell__main:has(>.homehero){min-height:100dvh;background:linear-gradient(180deg,#0a1238,#0b143d 34%,#0a1130 72%,#080d22)}
+  [data-theme="light"] .app:has(.page-head--home){--bg:#edf1f7;--bar:#edf1f7}   /* one blue from top to bottom, no second shade */
 
   .homecard{margin:0 10px 10px}
   .homehero{margin:10px 10px 18px;padding:0 12px}

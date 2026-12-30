@@ -168,7 +168,7 @@ class EmChat(val device: Device) {
             vault = null
             vaultChanged()
             posts.clear(); fresh.clear(); opened.clear(); blobs.clear()
-            pulse = Pulse()
+            pulse = Pulse(); seen(); announced = 0
             nav.reset()
             me = Profile()
             stage = Stage.SIGNED_OUT
@@ -222,12 +222,34 @@ class EmChat(val device: Device) {
         say(if (on) T("Pinned to your profile") else T("Unpinned from your profile"))
     }
 
+    /** What is new under the bell. Messages are left out, they have their own number on Chats. */
+    var news by mutableStateOf<List<Alert>>(emptyList())
+
+    /** The bubble over the bell has already told about everything up to this time. */
+    var announced = 0L
+    private var counted = 0
+
     /** Checks for news while the app is open. */
     suspend fun watch() {
         while (true) {
-            if (stage == Stage.IN && active) runCatching { pulse = api.get("/pulse") }
+            if (stage == Stage.IN && active) runCatching { look() }
             delay(12_000)
         }
+    }
+
+    suspend fun look() {
+        val now: Pulse = api.get("/pulse")
+        if (now.notifications == 0) news = emptyList()
+        else if (now.notifications != counted) news = api.get<AlertPage>("/notifications").items.filter { it.unread && it.type != "message" }
+        counted = now.notifications
+        pulse = now
+    }
+
+    /** The notifications were opened: nothing under the bell is new any more. */
+    fun seen() {
+        pulse = pulse.copy(notifications = 0)
+        news = emptyList()
+        counted = 0
     }
 }
 
@@ -240,6 +262,7 @@ sealed interface Page {
     data class ProfilePage(val username: String) : Page
     data class PeoplePage(val title: String, val path: String) : Page
     data class ChatPage(val id: Long, val title: String = "", val photo: String = "", val person: Person? = null) : Page
+    data object ChatsPage : Page
     data object NewChatPage : Page
     data class GroupPage(val id: Long) : Page
     data object SettingsPage : Page
@@ -256,16 +279,17 @@ sealed interface Page {
     class ViewerPage(val images: List<Any>, val start: Int = 0, val names: List<String> = emptyList()) : Page
 }
 
-enum class Tab { HOME, SEARCH, ALERTS, CHATS, ME }
+enum class Tab { HOME, SEARCH, ALERTS, ME }
 
-class Entry(val page: Page) {
-    /** What this screen has loaded; it goes away together with the screen. */
-    val bag = HashMap<String, Any>()
-}
+/** [bag]: what this screen has loaded; it goes away together with the screen. */
+class Entry(val page: Page, val bag: HashMap<String, Any> = HashMap())
 
 class Nav {
     var tab by mutableStateOf(Tab.HOME)
     val stack = mutableStateListOf<Entry>()
+
+    /** The list of chats is kept, so it is there at once when it is opened again. */
+    private val chats = HashMap<String, Any>()
 
     /** Set while a screen is on its way out, so its closing movement can finish. */
     var leaving by mutableStateOf<Entry?>(null)
@@ -276,7 +300,7 @@ class Nav {
     fun open(page: Page) {
         leaving = null
         if (stack.lastOrNull()?.page == page) return
-        stack.add(Entry(page))
+        stack.add(if (page == Page.ChatsPage) Entry(page, chats) else Entry(page))
     }
 
     fun back(): Boolean {
@@ -303,6 +327,7 @@ class Nav {
 
     fun reset() {
         stack.clear()
+        chats.clear()
         leaving = null
         tab = Tab.HOME
     }

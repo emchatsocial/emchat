@@ -76,7 +76,7 @@ $user = current_user();
   </div>
 </footer>
 <div id="toasts" class="toasts" aria-live="polite"></div>
-<script src="/assets/js/app.js?v=79" defer></script>
+<script src="/assets/js/app.js?v=80" defer></script>
 <script src="/assets/js/ui.js?v=5" defer></script>
 </body>
 </html>

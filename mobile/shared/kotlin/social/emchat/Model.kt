@@ -85,6 +85,10 @@ data class Alert(
     val text: String = "",
     val at: Long = 0,
     val unread: Boolean = false,
+    /** The first photo of the post it is about. */
+    val photo: String = "",
+    /** For new followers: whether this member follows them back. Null: this server doesn't say. */
+    val follow: String? = null,
 )
 
 @Serializable
