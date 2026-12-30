@@ -50,6 +50,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import coil3.ImageLoader
@@ -208,36 +209,40 @@ private fun Tabs(saved: androidx.compose.runtime.saveable.SaveableStateHolder) {
     }
 }
 
-/** The floating bar with the five main places and the button for a new post. */
+/** The floating bar: the button for a new post exactly in the middle, two places left of it and three right. */
 @Composable
 private fun TabBar(modifier: Modifier) {
     val app = LocalApp.current
     val shape = RoundedCornerShape(30.dp)
-    val active = when (app.nav.tab) { Tab.HOME -> 0; Tab.SEARCH -> 1; Tab.ALERTS -> 3; Tab.CHATS -> 4; Tab.ME -> 5 }
+
     BoxWithConstraints(modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(start = 10.dp, end = 10.dp, bottom = 14.dp)) {
-        val spot = ((maxWidth - 16.dp) / 6).coerceAtMost(60.dp) // six places also fit on a narrow phone
-        val glide by animateDpAsState(spot * active, spring(dampingRatio = .78f, stiffness = 480f))
+        val plus = 56.dp
+        // Search takes two places, so both ends keep the same margin and the plus stays in the middle
+        val spot = ((maxWidth - 16.dp).coerceAtMost(376.dp) - plus) / 6
+        val pill = (spot - 2.dp).coerceAtMost(52.dp)
+        val middle = when (app.nav.tab) { Tab.HOME -> spot * .5f; Tab.SEARCH -> spot * 2; Tab.ALERTS -> spot * 3.5f + plus; Tab.CHATS -> spot * 4.5f + plus; Tab.ME -> spot * 5.5f + plus }
+        val glide by animateDpAsState(middle - pill / 2, spring(dampingRatio = .78f, stiffness = 480f))
         Box(Modifier.dropShadow(shape, Shadow(radius = 18.dp, color = Color.Black.copy(alpha = if (look.dark) .5f else .14f), offset = DpOffset(0.dp, 5.dp))).clip(shape).background(look.bar).border(1.dp, look.line, shape).padding(horizontal = 7.dp)) {
-            Box(Modifier.offset(x = glide).size(spot, 60.dp), Alignment.Center) { Box(Modifier.size(spot - 8.dp, 42.dp).clip(RoundedCornerShape(21.dp)).background(look.pressed.copy(alpha = if (look.dark) .75f else 1f))) }
+            Box(Modifier.offset(x = glide).size(pill, 60.dp), Alignment.Center) { Box(Modifier.size(pill, 42.dp).clip(RoundedCornerShape(21.dp)).background(look.pressed.copy(alpha = if (look.dark) .75f else 1f))) }
             Row(Modifier.height(60.dp), verticalAlignment = Alignment.CenterVertically) {
                 @Composable
-                fun Spot(tab: Tab, icon: ImageVector, on: ImageVector, label: String, count: Int = 0) {
+                fun Spot(tab: Tab, icon: ImageVector, on: ImageVector, label: String, width: Dp, count: Int = 0) {
                     val here = app.nav.tab == tab
-                    Box(Modifier.size(spot, 60.dp).press(scale = .86f) { app.device.feel(Feel.TAP); app.nav.select(tab) }, Alignment.Center) {
+                    Box(Modifier.size(width, 60.dp).press(scale = .86f) { app.device.feel(Feel.TAP); app.nav.select(tab) }, Alignment.Center) {
                         Glyph(if (here) on else icon, label, if (here) look.text else look.soft, 25)
                         if (count > 0) Box(Modifier.align(Alignment.Center).offset(x = 11.dp, y = (-10).dp).height(17.dp).clip(CircleShape).background(look.like).padding(horizontal = 5.dp), Alignment.Center) {
                             Txt(if (count > 99) "99+" else "$count", size = 11, weight = 700, color = Color.White, line = 1f)
                         }
                     }
                 }
-                Spot(Tab.HOME, Icons.home, Icons.homeOn, T("Home"))
-                Spot(Tab.SEARCH, Icons.search, Icons.searchOn, T("Search"))
-                Box(Modifier.size(spot, 60.dp), Alignment.Center) {
+                Spot(Tab.HOME, Icons.home, Icons.homeOn, T("Home"), spot)
+                Spot(Tab.SEARCH, Icons.search, Icons.searchOn, T("Search"), spot * 2)
+                Box(Modifier.size(plus, 60.dp), Alignment.Center) {
                     Tool(Icons.plus, T("New post"), color = look.onAction, back = look.action, size = 22, box = 42.dp) { app.device.feel(Feel.TAP); app.nav.open(Page.ComposePage()) }
                 }
-                Spot(Tab.ALERTS, Icons.bell, Icons.bellOn, T("Notifications"), app.pulse.notifications)
-                Spot(Tab.CHATS, Icons.chat, Icons.chatOn, T("Chats"), app.pulse.messages + app.pulse.requests)
-                Spot(Tab.ME, Icons.person, Icons.personOn, T("Profile"))
+                Spot(Tab.ALERTS, Icons.bell, Icons.bellOn, T("Notifications"), spot, app.pulse.notifications)
+                Spot(Tab.CHATS, Icons.chat, Icons.chatOn, T("Chats"), spot, app.pulse.messages + app.pulse.requests)
+                Spot(Tab.ME, Icons.person, Icons.personOn, T("Profile"), spot)
             }
         }
     }
