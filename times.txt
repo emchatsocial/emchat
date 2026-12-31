@@ -1,0 +1,54 @@
+09:24:44 > Task :ios:checkSandboxAndWriteProtection
+09:24:44 > Task :ios:checkSyntheticImportProjectIsCorrectlyIntegratedForEmbedAndSign SKIPPED
+09:24:44 > Task :ios:checkSyntheticImportProjectIsCorrectlyIntegratedForEmbedSwiftExport SKIPPED
+09:24:44 > Task :ios:generateSyntheticLinkageSwiftPMImportProjectForEmbedAndSignLinkage SKIPPED
+09:24:44 > Task :ios:kmpPartiallyResolvedDependenciesChecker
+09:24:44 > Task :ios:checkKotlinGradlePluginConfigurationErrors SKIPPED
+09:24:44 > Task :ios:checkIosSimulatorArm64MainComposeLibrariesCompatibility
+09:24:44 > Task :ios:downloadKotlinNativeDistribution
+09:24:44 > Task :ios:convertXmlValueResourcesForAppleMain NO-SOURCE
+09:24:44 > Task :ios:copyNonXmlValueResourcesForAppleMain NO-SOURCE
+09:24:44 > Task :ios:prepareComposeResourcesTaskForAppleMain NO-SOURCE
+09:24:44 > Task :ios:generateResourceAccessorsForAppleMain SKIPPED
+09:24:44 > Task :ios:convertXmlValueResourcesForCommonMain NO-SOURCE
+09:24:44 > Task :ios:copyNonXmlValueResourcesForCommonMain NO-SOURCE
+09:24:44 > Task :ios:prepareComposeResourcesTaskForCommonMain NO-SOURCE
+09:24:44 > Task :ios:generateResourceAccessorsForCommonMain SKIPPED
+09:24:44 > Task :ios:convertXmlValueResourcesForIosMain NO-SOURCE
+09:24:44 > Task :ios:copyNonXmlValueResourcesForIosMain NO-SOURCE
+09:24:44 > Task :ios:prepareComposeResourcesTaskForIosMain NO-SOURCE
+09:24:44 > Task :ios:generateResourceAccessorsForIosMain SKIPPED
+09:24:44 > Task :ios:convertXmlValueResourcesForIosSimulatorArm64Main NO-SOURCE
+09:24:44 > Task :ios:copyNonXmlValueResourcesForIosSimulatorArm64Main NO-SOURCE
+09:24:44 > Task :ios:prepareComposeResourcesTaskForIosSimulatorArm64Main NO-SOURCE
+09:24:44 > Task :ios:generateResourceAccessorsForIosSimulatorArm64Main SKIPPED
+09:24:44 > Task :ios:convertXmlValueResourcesForNativeMain NO-SOURCE
+09:24:44 > Task :ios:copyNonXmlValueResourcesForNativeMain NO-SOURCE
+09:24:44 > Task :ios:prepareComposeResourcesTaskForNativeMain NO-SOURCE
+09:24:44 > Task :ios:generateResourceAccessorsForNativeMain SKIPPED
+09:24:44 > Task :ios:generateActualResourceCollectorsForIosSimulatorArm64Main SKIPPED
+09:24:44 > Task :ios:generateComposeResClass SKIPPED
+09:24:44 > Task :ios:generateExpectResourceCollectorsForCommonMain SKIPPED
+09:24:44 > Task :ios:compileKotlinIosSimulatorArm64
+09:26:03 > Task :ios:linkDebugFrameworkIosSimulatorArm64
+09:26:03 > Task :ios:assembleDebugAppleFrameworkForXcodeIosSimulatorArm64
+09:26:03 > Task :ios:createBuildSystemDirectory
+09:26:03 > Task :ios:symbolicLinkToAssembleDebugAppleFrameworkForXcodeIosSimulatorArm64
+09:26:03 > Task :ios:copyDsymForEmbedAndSignAppleFrameworkForXcode SKIPPED
+09:26:03 > Task :ios:checkCanSyncComposeResourcesForIos
+09:26:03 > Task :ios:iosArm64ResolveResourcesFromDependencies
+09:26:03 > Task :ios:convertXmlValueResourcesForIosArm64Main NO-SOURCE
+09:26:03 > Task :ios:copyNonXmlValueResourcesForIosArm64Main NO-SOURCE
+09:26:03 > Task :ios:prepareComposeResourcesTaskForIosArm64Main NO-SOURCE
+09:26:03 > Task :ios:assembleIosArm64MainResources
+09:26:03 > Task :ios:iosArm64ResolveSelfResourcesCopyHierarchicalMultiplatformResources
+09:26:03 > Task :ios:iosArm64AggregateResources
+09:26:03 > Task :ios:iosSimulatorArm64ResolveResourcesFromDependencies
+09:26:03 > Task :ios:assembleIosSimulatorArm64MainResources
+09:26:03 > Task :ios:iosSimulatorArm64ResolveSelfResourcesCopyHierarchicalMultiplatformResources
+09:26:03 > Task :ios:iosSimulatorArm64AggregateResources
+09:26:03 > Task :ios:syncComposeResourcesForIos
+09:26:03 > Task :ios:validateArchitecturesForEmbedAndSignAppleFrameworkForXcode
+09:26:03 > Task :ios:embedAndSignAppleFrameworkForXcode SKIPPED
+09:26:03 BUILD SUCCESSFUL in 2m 28s
+09:27:14 ** TEST BUILD SUCCEEDED **

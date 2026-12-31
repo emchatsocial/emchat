@@ -1,0 +1,4 @@
+Xcode 26.6
+Build version 17F113
+PHP 8.6.0 (cli) (built: Nov 17 2026 14:21:54) (NTS)
+iPhone 17 with iOS 26.5

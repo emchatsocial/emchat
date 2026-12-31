@@ -1,0 +1,6 @@
+177:Test Case '-[Tests.Tour test1Member]' passed (106.983 seconds).
+386:Test Case '-[Tests.Tour test2Chats]' passed (90.780 seconds).
+475:Test Case '-[Tests.Tour test2Devices]' passed (26.691 seconds).
+681:Test Case '-[Tests.Tour test3NewMember]' passed (49.166 seconds).
+717:Test Case '-[Tests.Tour test4Languages]' passed (30.106 seconds).
+731:** TEST EXECUTE SUCCEEDED **
