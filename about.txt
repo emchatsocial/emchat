@@ -1,0 +1,10 @@
+CFBundleIdentifier: social.emchat
+CFBundleShortVersionString: 1.0
+CFBundleVersion: 1
+MinimumOSVersion: 16.0
+EMChatServer: https://emchat.social
+ platform IOS
+    minos 16.0
+      sdk 26.5
+ 11M
+de74b3d46b8f2111f1918db5cf9d9530122c0458a8f422f127740e829335e8ff  EMChat.ipa

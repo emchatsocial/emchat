@@ -1,0 +1,400 @@
+    export _DISCOVER_COMMAND_LINE_LINKER_INPUTS_INCLUDE_WL\=YES
+    export _LD_MULTIARCH\=YES
+    export _WRAPPER_CONTENTS_DIR_SHALLOW_BUNDLE_NO\=/Contents
+    export _WRAPPER_PARENT_PATH_SHALLOW_BUNDLE_NO\=/..
+    export _WRAPPER_RESOURCES_DIR_SHALLOW_BUNDLE_NO\=/Resources
+    export __DIAGNOSE_DEPRECATED_ARCHS\=YES
+    export __IS_NOT_MACOS\=YES
+    export __IS_NOT_MACOS_macosx\=NO
+    export __IS_NOT_SIMULATOR\=NO
+    export __IS_NOT_SIMULATOR_simulator\=NO
+    export __ORIGINAL_SDK_DEFINED_LLVM_TARGET_TRIPLE_SYS\=ios
+    export arch\=undefined_arch
+    export variant\=normal
+    /bin/sh -c /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/Script-E00000000000000000000050.sh
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :ios:checkSandboxAndWriteProtection
+> Task :ios:checkSyntheticImportProjectIsCorrectlyIntegratedForEmbedAndSign SKIPPED
+> Task :ios:checkSyntheticImportProjectIsCorrectlyIntegratedForEmbedSwiftExport SKIPPED
+> Task :ios:generateSyntheticLinkageSwiftPMImportProjectForEmbedAndSignLinkage SKIPPED
+> Task :ios:kmpPartiallyResolvedDependenciesChecker
+> Task :ios:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :ios:checkIosSimulatorArm64MainComposeLibrariesCompatibility
+> Task :ios:downloadKotlinNativeDistribution
+> Task :ios:convertXmlValueResourcesForAppleMain NO-SOURCE
+> Task :ios:copyNonXmlValueResourcesForAppleMain NO-SOURCE
+> Task :ios:prepareComposeResourcesTaskForAppleMain NO-SOURCE
+> Task :ios:generateResourceAccessorsForAppleMain SKIPPED
+> Task :ios:convertXmlValueResourcesForCommonMain NO-SOURCE
+> Task :ios:copyNonXmlValueResourcesForCommonMain NO-SOURCE
+> Task :ios:prepareComposeResourcesTaskForCommonMain NO-SOURCE
+> Task :ios:generateResourceAccessorsForCommonMain SKIPPED
+> Task :ios:convertXmlValueResourcesForIosMain NO-SOURCE
+> Task :ios:copyNonXmlValueResourcesForIosMain NO-SOURCE
+> Task :ios:prepareComposeResourcesTaskForIosMain NO-SOURCE
+> Task :ios:generateResourceAccessorsForIosMain SKIPPED
+> Task :ios:convertXmlValueResourcesForIosSimulatorArm64Main NO-SOURCE
+> Task :ios:copyNonXmlValueResourcesForIosSimulatorArm64Main NO-SOURCE
+> Task :ios:prepareComposeResourcesTaskForIosSimulatorArm64Main NO-SOURCE
+> Task :ios:generateResourceAccessorsForIosSimulatorArm64Main SKIPPED
+> Task :ios:convertXmlValueResourcesForNativeMain NO-SOURCE
+> Task :ios:copyNonXmlValueResourcesForNativeMain NO-SOURCE
+> Task :ios:prepareComposeResourcesTaskForNativeMain NO-SOURCE
+> Task :ios:generateResourceAccessorsForNativeMain SKIPPED
+> Task :ios:generateActualResourceCollectorsForIosSimulatorArm64Main SKIPPED
+> Task :ios:generateComposeResClass SKIPPED
+> Task :ios:generateExpectResourceCollectorsForCommonMain SKIPPED
+> Task :ios:compileKotlinIosSimulatorArm64
+/Users/runner/work/emchat/emchat/mobile/ios/src/iosMain/kotlin/social/emchat/ios/IPhone.kt:65:13: warning: 'var delegate: ComposeUIViewControllerDelegate' is deprecated. Use parent view controller to override the methods of the UIViewController class.Read more about child-parent view controller relationships here:https://developer.apple.com/documentation/uikit/uiviewcontroller#1652844.
+/Users/runner/work/emchat/emchat/mobile/ios/src/iosMain/kotlin/social/emchat/ios/IPhone.kt:65:33: warning: 'interface ComposeUIViewControllerDelegate : Any' is deprecated. Use parent view controller to override the methods of the UIViewController class.Read more about child-parent view controller relationships here:https://developer.apple.com/documentation/uikit/uiviewcontroller#1652844.
+/Users/runner/work/emchat/emchat/mobile/ios/src/iosMain/kotlin/social/emchat/ios/IPhoneDevice.kt:138:49: warning: This declaration needs opt-in. Its usage should be marked with '@kotlinx.cinterop.BetaInteropApi' or '@OptIn(kotlinx.cinterop.BetaInteropApi::class)'
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/State.kt:80:32: warning: Unused return value of 'runCatching'.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/State.kt:116:9: warning: Unused return value of 'runCatching'.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/State.kt:127:47: warning: Unused return value of 'runCatching'.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/State.kt:170:13: warning: Unused return value of 'runCatching'.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/State.kt:254:46: warning: Unused return value of 'runCatching'.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/ChatScreen.kt:107:29: warning: Unused return value of 'runCatching'.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/ChatScreen.kt:110:68: warning: Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/ChatScreen.kt:112:162: warning: Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/ChatScreen.kt:313:113: warning: Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/ChatScreen.kt:385:108: warning: Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/ChatScreen.kt:386:48: warning: Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/ChatScreen.kt:409:13: warning: 'fun BasicTextField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = ..., enabled: Boolean = ..., readOnly: Boolean = ..., textStyle: TextStyle = ..., keyboardOptions: KeyboardOptions = ..., keyboardActions: KeyboardActions = ..., singleLine: Boolean = ..., maxLines: Int = ..., minLines: Int = ..., visualTransformation: VisualTransformation = ..., onTextLayout: (TextLayoutResult) -> Unit = ..., interactionSource: MutableInteractionSource? = ..., cursorBrush: Brush = ..., decorationBox: ComposableFunction1<ComposableFunction0<Unit>, Unit> = ...): Unit' is deprecated. Use the BasicTextField(state: TextFieldState, ...) overload instead. To migrate: create a TextFieldState via rememberTextFieldState(initialText) in composition or TextFieldState(initialText) in a state holder; read text from state.text and update it programmatically via state.edit { ... } or state.setTextAndPlaceCursorAtEnd(text); observe text changes for side effects via snapshotFlow { state.text }.collect { ... }; and replace onValueChange input filtering with InputTransformation, visualTransformation with OutputTransformation (or BasicSecureTextField for passwords), singleLine/maxLines/minLines with TextFieldLineLimits, decorationBox with TextFieldDecorator, and keyboardActions with KeyboardActionHandler. See https://developer.android.com/develop/ui/compose/text/migrate-state-based for full migration guidance.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/Chats.kt:71:13: warning: Unused return value of 'runCatching'.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/Chats.kt:201:144: warning: 'constructor(capitalization: KeyboardCapitalization = ..., autoCorrect: Boolean, keyboardType: KeyboardType = ..., imeAction: ImeAction = ..., platformImeOptions: PlatformImeOptions? = ..., showKeyboardOnFocus: Boolean? = ..., hintLocales: LocaleList? = ...): KeyboardOptions' is deprecated. Please use the new constructor that takes optional autoCorrectEnabled parameter.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/Comments.kt:165:60: warning: Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/Comments.kt:266:52: warning: Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/Comments.kt:276:17: warning: 'fun BasicTextField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = ..., enabled: Boolean = ..., readOnly: Boolean = ..., textStyle: TextStyle = ..., keyboardOptions: KeyboardOptions = ..., keyboardActions: KeyboardActions = ..., singleLine: Boolean = ..., maxLines: Int = ..., minLines: Int = ..., visualTransformation: VisualTransformation = ..., onTextLayout: (TextLayoutResult) -> Unit = ..., interactionSource: MutableInteractionSource? = ..., cursorBrush: Brush = ..., decorationBox: ComposableFunction1<ComposableFunction0<Unit>, Unit> = ...): Unit' is deprecated. Use the BasicTextField(state: TextFieldState, ...) overload instead. To migrate: create a TextFieldState via rememberTextFieldState(initialText) in composition or TextFieldState(initialText) in a state holder; read text from state.text and update it programmatically via state.edit { ... } or state.setTextAndPlaceCursorAtEnd(text); observe text changes for side effects via snapshotFlow { state.text }.collect { ... }; and replace onValueChange input filtering with InputTransformation, visualTransformation with OutputTransformation (or BasicSecureTextField for passwords), singleLine/maxLines/minLines with TextFieldLineLimits, decorationBox with TextFieldDecorator, and keyboardActions with KeyboardActionHandler. See https://developer.android.com/develop/ui/compose/text/migrate-state-based for full migration guidance.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/Parts.kt:239:11: warning: 'fun interface VisualTransformation : Any' is deprecated. The TextField flavors that use VisualTransformation are deprecated. Please refer to OutputTransformation.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/Parts.kt:239:34: warning: 'fun interface VisualTransformation : Any' is deprecated. The TextField flavors that use VisualTransformation are deprecated. Please refer to OutputTransformation.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/Parts.kt:247:9: warning: 'fun BasicTextField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = ..., enabled: Boolean = ..., readOnly: Boolean = ..., textStyle: TextStyle = ..., keyboardOptions: KeyboardOptions = ..., keyboardActions: KeyboardActions = ..., singleLine: Boolean = ..., maxLines: Int = ..., minLines: Int = ..., visualTransformation: VisualTransformation = ..., onTextLayout: (TextLayoutResult) -> Unit = ..., interactionSource: MutableInteractionSource? = ..., cursorBrush: Brush = ..., decorationBox: ComposableFunction1<ComposableFunction0<Unit>, Unit> = ...): Unit' is deprecated. Use the BasicTextField(state: TextFieldState, ...) overload instead. To migrate: create a TextFieldState via rememberTextFieldState(initialText) in composition or TextFieldState(initialText) in a state holder; read text from state.text and update it programmatically via state.edit { ... } or state.setTextAndPlaceCursorAtEnd(text); observe text changes for side effects via snapshotFlow { state.text }.collect { ... }; and replace onValueChange input filtering with InputTransformation, visualTransformation with OutputTransformation (or BasicSecureTextField for passwords), singleLine/maxLines/minLines with TextFieldLineLimits, decorationBox with TextFieldDecorator, and keyboardActions with KeyboardActionHandler. See https://developer.android.com/develop/ui/compose/text/migrate-state-based for full migration guidance.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/Parts.kt:303:17: warning: 'fun rememberModalBottomSheetState(skipPartiallyExpanded: Boolean = ..., confirmValueChange: (SheetValue) -> Boolean = ...): SheetState' is deprecated. Use rememberBottomSheetState with Hidden initial value.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/People.kt:304:23: warning: 'constructor(capitalization: KeyboardCapitalization = ..., autoCorrect: Boolean, keyboardType: KeyboardType = ..., imeAction: ImeAction = ..., platformImeOptions: PlatformImeOptions? = ..., showKeyboardOnFocus: Boolean? = ..., hintLocales: LocaleList? = ...): KeyboardOptions' is deprecated. Please use the new constructor that takes optional autoCorrectEnabled parameter.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/Posting.kt:69:40: warning: Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/Posting.kt:108:21: warning: 'fun BasicTextField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = ..., enabled: Boolean = ..., readOnly: Boolean = ..., textStyle: TextStyle = ..., keyboardOptions: KeyboardOptions = ..., keyboardActions: KeyboardActions = ..., singleLine: Boolean = ..., maxLines: Int = ..., minLines: Int = ..., visualTransformation: VisualTransformation = ..., onTextLayout: (TextLayoutResult) -> Unit = ..., interactionSource: MutableInteractionSource? = ..., cursorBrush: Brush = ..., decorationBox: ComposableFunction1<ComposableFunction0<Unit>, Unit> = ...): Unit' is deprecated. Use the BasicTextField(state: TextFieldState, ...) overload instead. To migrate: create a TextFieldState via rememberTextFieldState(initialText) in composition or TextFieldState(initialText) in a state holder; read text from state.text and update it programmatically via state.edit { ... } or state.setTextAndPlaceCursorAtEnd(text); observe text changes for side effects via snapshotFlow { state.text }.collect { ... }; and replace onValueChange input filtering with InputTransformation, visualTransformation with OutputTransformation (or BasicSecureTextField for passwords), singleLine/maxLines/minLines with TextFieldLineLimits, decorationBox with TextFieldDecorator, and keyboardActions with KeyboardActionHandler. See https://developer.android.com/develop/ui/compose/text/migrate-state-based for full migration guidance.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/Settings.kt:179:172: warning: 'constructor(capitalization: KeyboardCapitalization = ..., autoCorrect: Boolean, keyboardType: KeyboardType = ..., imeAction: ImeAction = ..., platformImeOptions: PlatformImeOptions? = ..., showKeyboardOnFocus: Boolean? = ..., hintLocales: LocaleList? = ...): KeyboardOptions' is deprecated. Please use the new constructor that takes optional autoCorrectEnabled parameter.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/Settings.kt:182:106: warning: 'constructor(capitalization: KeyboardCapitalization = ..., autoCorrect: Boolean, keyboardType: KeyboardType = ..., imeAction: ImeAction = ..., platformImeOptions: PlatformImeOptions? = ..., showKeyboardOnFocus: Boolean? = ..., hintLocales: LocaleList? = ...): KeyboardOptions' is deprecated. Please use the new constructor that takes optional autoCorrectEnabled parameter.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/Settings.kt:322:140: warning: 'fun interface VisualTransformation : Any' is deprecated. The TextField flavors that use VisualTransformation are deprecated. Please refer to OutputTransformation.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/Settings.kt:322:171: warning: 'constructor(mask: Char = ...): PasswordVisualTransformation' is deprecated. The TextField flavors that use VisualTransformation are deprecated. Please refer to BasicSecureTextField and other SecureTextField composables for password inputs.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/Settings.kt:323:19: warning: 'constructor(capitalization: KeyboardCapitalization = ..., autoCorrect: Boolean, keyboardType: KeyboardType = ..., imeAction: ImeAction = ..., platformImeOptions: PlatformImeOptions? = ..., showKeyboardOnFocus: Boolean? = ..., hintLocales: LocaleList? = ...): KeyboardOptions' is deprecated. Please use the new constructor that takes optional autoCorrectEnabled parameter.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/Settings.kt:407:113: warning: 'constructor(capitalization: KeyboardCapitalization = ..., autoCorrect: Boolean, keyboardType: KeyboardType = ..., imeAction: ImeAction = ..., platformImeOptions: PlatformImeOptions? = ..., showKeyboardOnFocus: Boolean? = ..., hintLocales: LocaleList? = ...): KeyboardOptions' is deprecated. Please use the new constructor that takes optional autoCorrectEnabled parameter.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/Shell.kt:131:70: warning: Cast is redundant.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/SignIn.kt:230:40: warning: Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/SignIn.kt:235:19: warning: 'constructor(capitalization: KeyboardCapitalization = ..., autoCorrect: Boolean, keyboardType: KeyboardType = ..., imeAction: ImeAction = ..., platformImeOptions: PlatformImeOptions? = ..., showKeyboardOnFocus: Boolean? = ..., hintLocales: LocaleList? = ...): KeyboardOptions' is deprecated. Please use the new constructor that takes optional autoCorrectEnabled parameter.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/SignIn.kt:248:61: warning: Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/SignIn.kt:252:5: warning: 'fun BasicTextField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = ..., enabled: Boolean = ..., readOnly: Boolean = ..., textStyle: TextStyle = ..., keyboardOptions: KeyboardOptions = ..., keyboardActions: KeyboardActions = ..., singleLine: Boolean = ..., maxLines: Int = ..., minLines: Int = ..., visualTransformation: VisualTransformation = ..., onTextLayout: (TextLayoutResult) -> Unit = ..., interactionSource: MutableInteractionSource? = ..., cursorBrush: Brush = ..., decorationBox: ComposableFunction1<ComposableFunction0<Unit>, Unit> = ...): Unit' is deprecated. Use the BasicTextField(state: TextFieldState, ...) overload instead. To migrate: create a TextFieldState via rememberTextFieldState(initialText) in composition or TextFieldState(initialText) in a state holder; read text from state.text and update it programmatically via state.edit { ... } or state.setTextAndPlaceCursorAtEnd(text); observe text changes for side effects via snapshotFlow { state.text }.collect { ... }; and replace onValueChange input filtering with InputTransformation, visualTransformation with OutputTransformation (or BasicSecureTextField for passwords), singleLine/maxLines/minLines with TextFieldLineLimits, decorationBox with TextFieldDecorator, and keyboardActions with KeyboardActionHandler. See https://developer.android.com/develop/ui/compose/text/migrate-state-based for full migration guidance.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/SignIn.kt:298:19: warning: 'constructor(capitalization: KeyboardCapitalization = ..., autoCorrect: Boolean, keyboardType: KeyboardType = ..., imeAction: ImeAction = ..., platformImeOptions: PlatformImeOptions? = ..., showKeyboardOnFocus: Boolean? = ..., hintLocales: LocaleList? = ...): KeyboardOptions' is deprecated. Please use the new constructor that takes optional autoCorrectEnabled parameter.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/SignIn.kt:323:28: warning: 'fun interface VisualTransformation : Any' is deprecated. The TextField flavors that use VisualTransformation are deprecated. Please refer to OutputTransformation.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/SignIn.kt:323:59: warning: 'constructor(mask: Char = ...): PasswordVisualTransformation' is deprecated. The TextField flavors that use VisualTransformation are deprecated. Please refer to BasicSecureTextField and other SecureTextField composables for password inputs.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/SignIn.kt:326:19: warning: 'constructor(capitalization: KeyboardCapitalization = ..., autoCorrect: Boolean, keyboardType: KeyboardType = ..., imeAction: ImeAction = ..., platformImeOptions: PlatformImeOptions? = ..., showKeyboardOnFocus: Boolean? = ..., hintLocales: LocaleList? = ...): KeyboardOptions' is deprecated. Please use the new constructor that takes optional autoCorrectEnabled parameter.
+/Users/runner/work/emchat/emchat/mobile/shared/kotlin/social/emchat/ui/SignIn.kt:330:19: warning: 'constructor(capitalization: KeyboardCapitalization = ..., autoCorrect: Boolean, keyboardType: KeyboardType = ..., imeAction: ImeAction = ..., platformImeOptions: PlatformImeOptions? = ..., showKeyboardOnFocus: Boolean? = ..., hintLocales: LocaleList? = ...): KeyboardOptions' is deprecated. Please use the new constructor that takes optional autoCorrectEnabled parameter.
+
+> Task :ios:linkReleaseFrameworkIosSimulatorArm64
+> Task :ios:assembleReleaseAppleFrameworkForXcodeIosSimulatorArm64
+> Task :ios:createBuildSystemDirectory
+> Task :ios:symbolicLinkToAssembleReleaseAppleFrameworkForXcodeIosSimulatorArm64
+> Task :ios:copyDsymForEmbedAndSignAppleFrameworkForXcode SKIPPED
+> Task :ios:checkCanSyncComposeResourcesForIos
+> Task :ios:iosArm64ResolveResourcesFromDependencies
+> Task :ios:convertXmlValueResourcesForIosArm64Main NO-SOURCE
+> Task :ios:copyNonXmlValueResourcesForIosArm64Main NO-SOURCE
+> Task :ios:prepareComposeResourcesTaskForIosArm64Main NO-SOURCE
+> Task :ios:assembleIosArm64MainResources
+> Task :ios:iosArm64ResolveSelfResourcesCopyHierarchicalMultiplatformResources
+> Task :ios:iosArm64AggregateResources
+> Task :ios:iosSimulatorArm64ResolveResourcesFromDependencies
+> Task :ios:assembleIosSimulatorArm64MainResources
+> Task :ios:iosSimulatorArm64ResolveSelfResourcesCopyHierarchicalMultiplatformResources
+> Task :ios:iosSimulatorArm64AggregateResources
+> Task :ios:syncComposeResourcesForIos
+> Task :ios:validateArchitecturesForEmbedAndSignAppleFrameworkForXcode
+> Task :ios:embedAndSignAppleFrameworkForXcode SKIPPED
+
+BUILD SUCCESSFUL in 16m 28s
+20 actionable tasks: 20 executed
+
+MkDir /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/assetcatalog_output/unthinned (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    /bin/mkdir -p /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/assetcatalog_output/unthinned
+
+MkDir /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/assetcatalog_output/thinned (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    /bin/mkdir -p /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/assetcatalog_output/thinned
+
+GenerateAssetSymbols /Users/runner/work/emchat/emchat/mobile/ios/iPhone/App/Assets.xcassets (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/actool /Users/runner/work/emchat/emchat/mobile/ios/iPhone/App/Assets.xcassets --compile /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app --output-format human-readable-text --notices --warnings --export-dependency-info /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/assetcatalog_dependencies --output-partial-info-plist /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/assetcatalog_generated_info.plist --app-icon AppIcon --compress-pngs --enable-on-demand-resources YES --development-region en --target-device iphone --target-device ipad --minimum-deployment-target 16.0 --platform iphonesimulator --bundle-identifier social.emchat --generate-swift-asset-symbol-extensions NO --generate-swift-asset-symbols /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/DerivedSources/GeneratedAssetSymbols.swift --generate-objc-asset-symbols /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/DerivedSources/GeneratedAssetSymbols.h --generate-asset-symbol-index /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/* com.apple.actool.compilation-results */
+/Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/DerivedSources/GeneratedAssetSymbols.h
+/Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/DerivedSources/GeneratedAssetSymbols.swift
+
+
+CpResource /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/onest.ttf /Users/runner/work/emchat/emchat/mobile/shared/assets/onest.ttf (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks /Users/runner/work/emchat/emchat/mobile/shared/assets/onest.ttf /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app
+
+CpResource /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/onest-licence.txt /Users/runner/work/emchat/emchat/mobile/shared/assets/onest-licence.txt (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks /Users/runner/work/emchat/emchat/mobile/shared/assets/onest-licence.txt /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app
+
+CpResource /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/moon.webp /Users/runner/work/emchat/emchat/mobile/shared/assets/moon.webp (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks /Users/runner/work/emchat/emchat/mobile/shared/assets/moon.webp /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app
+
+CpResource /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/PrivacyInfo.xcprivacy /Users/runner/work/emchat/emchat/mobile/ios/iPhone/App/PrivacyInfo.xcprivacy (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks /Users/runner/work/emchat/emchat/mobile/ios/iPhone/App/PrivacyInfo.xcprivacy /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app
+
+CopyStringsFile /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/sq.lproj/InfoPlist.strings /Users/runner/work/emchat/emchat/mobile/ios/iPhone/App/sq.lproj/InfoPlist.strings (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    builtin-copyStrings --validate --outputencoding binary --outfilename InfoPlist.strings --outdir /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/sq.lproj -- /Users/runner/work/emchat/emchat/mobile/ios/iPhone/App/sq.lproj/InfoPlist.strings
+/Users/runner/work/emchat/emchat/mobile/ios/iPhone/App/sq.lproj/InfoPlist.strings:1:1: note: detected encoding of input file as Unicode (UTF-8) (in target 'EMChat' from project 'EMChat')
+
+CopyStringsFile /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/mk.lproj/InfoPlist.strings /Users/runner/work/emchat/emchat/mobile/ios/iPhone/App/mk.lproj/InfoPlist.strings (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    builtin-copyStrings --validate --outputencoding binary --outfilename InfoPlist.strings --outdir /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/mk.lproj -- /Users/runner/work/emchat/emchat/mobile/ios/iPhone/App/mk.lproj/InfoPlist.strings
+/Users/runner/work/emchat/emchat/mobile/ios/iPhone/App/mk.lproj/InfoPlist.strings:1:1: note: detected encoding of input file as Unicode (UTF-8) (in target 'EMChat' from project 'EMChat')
+
+CopyStringsFile /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/it.lproj/InfoPlist.strings /Users/runner/work/emchat/emchat/mobile/ios/iPhone/App/it.lproj/InfoPlist.strings (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    builtin-copyStrings --validate --outputencoding binary --outfilename InfoPlist.strings --outdir /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/it.lproj -- /Users/runner/work/emchat/emchat/mobile/ios/iPhone/App/it.lproj/InfoPlist.strings
+/Users/runner/work/emchat/emchat/mobile/ios/iPhone/App/it.lproj/InfoPlist.strings:1:1: note: detected encoding of input file as Unicode (UTF-8) (in target 'EMChat' from project 'EMChat')
+
+CopyStringsFile /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/en.lproj/InfoPlist.strings /Users/runner/work/emchat/emchat/mobile/ios/iPhone/App/en.lproj/InfoPlist.strings (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    builtin-copyStrings --validate --outputencoding binary --outfilename InfoPlist.strings --outdir /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/en.lproj -- /Users/runner/work/emchat/emchat/mobile/ios/iPhone/App/en.lproj/InfoPlist.strings
+/Users/runner/work/emchat/emchat/mobile/ios/iPhone/App/en.lproj/InfoPlist.strings:1:1: note: detected encoding of input file as Unicode (UTF-8) (in target 'EMChat' from project 'EMChat')
+
+CopyStringsFile /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/de.lproj/InfoPlist.strings /Users/runner/work/emchat/emchat/mobile/ios/iPhone/App/de.lproj/InfoPlist.strings (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    builtin-copyStrings --validate --outputencoding binary --outfilename InfoPlist.strings --outdir /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/de.lproj -- /Users/runner/work/emchat/emchat/mobile/ios/iPhone/App/de.lproj/InfoPlist.strings
+/Users/runner/work/emchat/emchat/mobile/ios/iPhone/App/de.lproj/InfoPlist.strings:1:1: note: detected encoding of input file as Unicode (UTF-8) (in target 'EMChat' from project 'EMChat')
+
+CompileAssetCatalogVariant thinned /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app /Users/runner/work/emchat/emchat/mobile/ios/iPhone/App/Assets.xcassets (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/actool /Users/runner/work/emchat/emchat/mobile/ios/iPhone/App/Assets.xcassets --compile /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/assetcatalog_output/thinned --output-format human-readable-text --notices --warnings --export-dependency-info /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/assetcatalog_dependencies_thinned --output-partial-info-plist /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/assetcatalog_generated_info.plist_thinned --app-icon AppIcon --compress-pngs --enable-on-demand-resources YES --filter-for-thinning-device-configuration iPhone18,3 --filter-for-device-os-version 26.5 --development-region en --target-device iphone --target-device ipad --minimum-deployment-target 16.0 --platform iphonesimulator
+/* com.apple.actool.compilation-results */
+/Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/assetcatalog_generated_info.plist_thinned
+/Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/assetcatalog_output/thinned/AppIcon60x60@2x.png
+/Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/assetcatalog_output/thinned/AppIcon76x76@2x~ipad.png
+/Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/assetcatalog_output/thinned/Assets.car
+
+
+SwiftDriver EMChat normal arm64 com.apple.xcode.tools.swift.compiler (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    builtin-SwiftDriver -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name EMChat -O -whole-module-optimization @/Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/Objects-normal/arm64/EMChat.SwiftFileList -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -target arm64-apple-ios16.0-simulator -g -module-cache-path /Users/runner/work/_temp/xcode/ModuleCache.noindex -Xfrontend -serialize-debugging-options -swift-version 5 -I /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator -F /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator -F /Users/runner/work/emchat/emchat/mobile/ios/build/xcode-frameworks/Release/iphonesimulator26.5 -c -num-threads 3 -Xcc -ivfsstatcache -Xcc /Users/runner/work/_temp/xcode/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache -output-file-map /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/Objects-normal/arm64/EMChat-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/_temp/xcode/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/_temp/xcode/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/Objects-normal/arm64/EMChat.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/_temp/xcode/ModuleCache.noindex
+
+SwiftDriver\ Compilation EMChat normal arm64 com.apple.xcode.tools.swift.compiler (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    builtin-Swift-Compilation -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name EMChat -O -whole-module-optimization @/Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/Objects-normal/arm64/EMChat.SwiftFileList -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -target arm64-apple-ios16.0-simulator -g -module-cache-path /Users/runner/work/_temp/xcode/ModuleCache.noindex -Xfrontend -serialize-debugging-options -swift-version 5 -I /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator -F /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator -F /Users/runner/work/emchat/emchat/mobile/ios/build/xcode-frameworks/Release/iphonesimulator26.5 -c -num-threads 3 -Xcc -ivfsstatcache -Xcc /Users/runner/work/_temp/xcode/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache -output-file-map /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/Objects-normal/arm64/EMChat-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/_temp/xcode/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/_temp/xcode/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/Objects-normal/arm64/EMChat.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/_temp/xcode/ModuleCache.n
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/SwiftShims-DO3GRL1PKUD8KRVI1AN59KWFH.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/_SwiftConcurrencyShims-69LU1DUSHXKEX3TX2QK8U9EA4.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/_Builtin_stdarg-36W7J48QA5E8CP9I43WK7S57O.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/_Builtin_stddef-3W8RY5Z8X29XRA94HTNKFDW37.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/_Builtin_stdbool-925XXH1ZCII1A7Y3D3O9UVNZL.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/ptrauth-52AZ5O903AS8WR0QXAM6ERMF8.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/DeveloperToolsSupport-5U9I37N66X9ZTCO6OU6ZI7JMX.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/_AvailabilityInternal-80W0KCPQMYDHFE57AHZESNHMJ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/_Builtin_float-A1DFI9SVBTD876EYEFFCGJ7IA.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/ptrcheck-E8WP7PJ171CNXM7A5TNHICKDP.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/_DarwinFoundation1-DX1L5E0200EMKAHLKC3JXFRE9.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/_Builtin_limits-CJAXVB3OS0BUUD3890A8O5WX0.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/_DarwinFoundation2-CIXPR8KUD1TZLN8DTL2S7T6U9.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/sys_types-5EAR1E742TPYU9USL0JEDKPQK.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/_Builtin_tgmath-6UPEE0Z6DGULJEV1P51YYFSW.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/_Builtin_stdint-BKMETC42SN3LUECQVH4BV8POY.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/_Builtin_intrinsics-BFES0COIWNNNN1KEPIXPF3GIE.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/_DarwinFoundation3-B7TCNFBB0Y30B6K93HHN118DK.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/_Builtin_stdatomic-2O6J9BQR9FS4VKBZ64V3AEFAM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/_Builtin_inttypes-9SQDF8KEFX4SX1JCEKZFW9WD6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/Darwin-65FVVCOSOVSIF9RXKF3DFUO3Q.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/simd-3AA2MGH3NG8IRYOHNV9LTVNO6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/MachO-CQK51VHM0SJQUTYED804IGH6S.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/ObjectiveC-BZW8M65BEAFWFIB18EEVAJLEV.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/os_object-5P38H04C7L432A46A9PSWH0FQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/Spatial-DP62KY5D2737WEXMCPF5R81XM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/os_workgroup-EO6W14IZK1QDBJCDYTGRHQYRE.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/Dispatch-BCIN203H4A159EWKX40BFH7UJ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/CoreFoundation-CXH3VZNWWPVH4E5H6U1IVBKD0.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/XPC-3KYOSNOW9933UCLUGI4RRLTEP.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/os-AJFIZGOIPSO77JP3HNJRS49KC.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/CFNetwork-AFR26Z7MDOL01JBK7MJ3ZMWCW.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/CoreGraphics-1KYPGNUNH57P8TQ5MVIUY5IGF.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/Security-6NDRH6WWN1IJ5AEFQUFSSSTZS.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/CoreText-4N5BKDQ4433PPC0D1T5HEIA9B.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/ImageIO-LJ2IF58I17W4BM4E9108OUEE.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/Foundation-3TGNR383S4H1DV5PNEERRXSBS.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/FileProvider-D0820RCCPUYEEP3SET56HBNI3.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/DataDetection-6DNYHLZ8GQTHPNEZRMX9VZ7KJ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/IOSurface-8Q8ARECQ4OP0IDSLUTP8UHVRI.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/Accessibility-D6NTPYXROONFW8XLL4O896BWH.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/Shared-8UZT2QIWRRD68QJZVWB9PP9WV.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/Metal-6RCVI6RGNQII37UHT8LKQA4PZ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/CoreTransferable-JZ3X29GCVR3M0LG17EMCVC5I.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/OpenGLES-2WRYV9C8T8GHNF6V9LFXH9MFY.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/LocalAuthentication-8K28UHQATM57FI7F6OMPVKGKK.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/UIUtilities-5IF9EAA0F2QY94WD6LOIZTAXX.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/OSLog-4F6OFNARMVYCNH8T4IIPDRKV5.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/Symbols-EY12Q73Z80NKHGJDBNVU6777G.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/UserNotifications-ASKGT7ZD52HDSSLF56RORU6LP.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/BackgroundTasks-EC1SSCAZIYEXT59JA7L2YREQO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/CoreVideo-BIVLN5RP7HLJZLP2SGAIJQV2Y.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/CoreData-2CPDEQ375PE5WKWEPBB7MSHKC.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/UniformTypeIdentifiers-9R4L96762BA2R8K2KFNFKXPZI.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/CoreImage-EBWEA6MZKE25HXP52AEK8UIPI.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/QuartzCore-BPRDTCBKGT198U9BC2ST90C5V.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/SwiftUICore-EBV4SKCZ888QF039T3G90NNYH.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/UIKit-CE41MB5WLN7FR002HO3GPUKH9.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/_temp/xcode/ModuleCache.noindex/SwiftUI-AKIZ50P7GFTHBSMN7F7E7Y05W.pcm
+
+SwiftCompile normal arm64 Compiling\ EMChatApp.swift,\ Locks.swift,\ Safe.swift,\ GeneratedAssetSymbols.swift /Users/runner/work/emchat/emchat/mobile/ios/iPhone/App/EMChatApp.swift /Users/runner/work/emchat/emchat/mobile/ios/iPhone/App/Locks.swift /Users/runner/work/emchat/emchat/mobile/ios/iPhone/App/Safe.swift /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/DerivedSources/GeneratedAssetSymbols.swift /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator/prebuilt-modules/26.5/os.swiftmodule/arm64-apple-ios-simulator.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator/prebuilt-modules/26.5/CoreImage.swiftmodule/arm64-apple-ios-simulator.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator/prebuilt-modules/26.5/_DarwinFoundation3.swiftmodule/arm64-apple-ios-simulator.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator/prebuilt-modules/26.5/Swift.swiftmodule/arm64-apple-ios-simulator.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator/prebuilt-modules/26.5/DataDetection.swiftmodule/arm64-apple-ios-simulator.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator/prebuilt-modules/26.5/_DarwinFoundation2.swiftmodule/arm64-apple-ios-simulator.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator/prebuilt-modules/26.5/_StringProcessing.swiftmodule/arm64-apple-ios-simulator.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator/prebuilt-modules/26.5/CoreTex
+
+CompileSwift normal arm64 (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    
+
+SwiftDriverJobDiscovery normal arm64 Compiling EMChatApp.swift, Locks.swift, Safe.swift, GeneratedAssetSymbols.swift (in target 'EMChat' from project 'EMChat')
+
+SwiftDriver\ Compilation\ Requirements EMChat normal arm64 com.apple.xcode.tools.swift.compiler (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name EMChat -O -whole-module-optimization @/Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/Objects-normal/arm64/EMChat.SwiftFileList -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -target arm64-apple-ios16.0-simulator -g -module-cache-path /Users/runner/work/_temp/xcode/ModuleCache.noindex -Xfrontend -serialize-debugging-options -swift-version 5 -I /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator -F /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator -F /Users/runner/work/emchat/emchat/mobile/ios/build/xcode-frameworks/Release/iphonesimulator26.5 -c -num-threads 3 -Xcc -ivfsstatcache -Xcc /Users/runner/work/_temp/xcode/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache -output-file-map /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/Objects-normal/arm64/EMChat-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/_temp/xcode/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/_temp/xcode/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/Objects-normal/arm64/EMChat.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/_temp/xcode/
+
+SwiftMergeGeneratedHeaders /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/DerivedSources/EMChat-Swift.h /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/Objects-normal/arm64/EMChat-Swift.h (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    builtin-swiftHeaderTool -arch arm64 /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/Objects-normal/arm64/EMChat-Swift.h -o /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/DerivedSources/EMChat-Swift.h
+
+Copy /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.swiftmodule/arm64-apple-ios-simulator.swiftmodule /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/Objects-normal/arm64/EMChat.swiftmodule (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/Objects-normal/arm64/EMChat.swiftmodule /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.swiftmodule/arm64-apple-ios-simulator.swiftmodule
+
+Copy /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.swiftmodule/arm64-apple-ios-simulator.swiftdoc /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/Objects-normal/arm64/EMChat.swiftdoc (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/Objects-normal/arm64/EMChat.swiftdoc /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+
+Copy /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.swiftmodule/arm64-apple-ios-simulator.abi.json /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/Objects-normal/arm64/EMChat.abi.json (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/Objects-normal/arm64/EMChat.abi.json /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.swiftmodule/arm64-apple-ios-simulator.abi.json
+
+Copy /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/Objects-normal/arm64/EMChat.swiftsourceinfo (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/Objects-normal/arm64/EMChat.swiftsourceinfo /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
+
+Ld /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/EMChat normal (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios16.0-simulator -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -Os -L/Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EagerLinkingTBDs/Release-iphonesimulator -L/Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator -F/Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EagerLinkingTBDs/Release-iphonesimulator -F/Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator -F/Users/runner/work/emchat/emchat/mobile/ios/build/xcode-frameworks/Release/iphonesimulator26.5 -filelist /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/Objects-normal/arm64/EMChat.LinkFileList -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @executable_path/Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/Objects-normal/arm64/EMChat_lto.o -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/Objects-normal/arm64/EMChat_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/Objects-normal/arm64/EMChat.swiftmodule @/Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/Objects-normal/arm64/EMChat-linker-args.resp -framework Shared -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlink
+/Users/runner/work/emchat/emchat/mobile/ios/iPhone/EMChat.xcodeproj: EMChat: ld: warning: object file (/Users/runner/work/emchat/emchat/mobile/ios/build/xcode-frameworks/Release/iphonesimulator26.5/Shared.framework/Shared[1501](libicu.icudtl_dat.o)) was built for newer 'iOS-simulator' version (18.5) than being linked (16.0)
+
+LinkAssetCatalog /Users/runner/work/emchat/emchat/mobile/ios/iPhone/App/Assets.xcassets (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    builtin-linkAssetCatalog --thinned /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/assetcatalog_output/thinned --thinned-dependencies /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/assetcatalog_dependencies_thinned --thinned-info-plist-content /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/assetcatalog_generated_info.plist_thinned --unthinned /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/assetcatalog_output/unthinned --unthinned-dependencies /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/assetcatalog_dependencies_unthinned --unthinned-info-plist-content /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/assetcatalog_generated_info.plist_unthinned --output /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app --plist-output /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/assetcatalog_generated_info.plist
+note: Emplaced /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/AppIcon76x76@2x~ipad.png (in target 'EMChat' from project 'EMChat')
+note: Emplaced /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/AppIcon60x60@2x.png (in target 'EMChat' from project 'EMChat')
+note: Emplaced /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/Assets.car (in target 'EMChat' from project 'EMChat')
+
+ProcessInfoPlistFile /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/Info.plist /Users/runner/work/emchat/emchat/mobile/ios/iPhone/App/Info.plist (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    builtin-infoPlistUtility /Users/runner/work/emchat/emchat/mobile/ios/iPhone/App/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/assetcatalog_generated_info.plist -o /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/Info.plist
+
+ExtractAppIntentsMetadata (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.ulP2Sm/Metal.xctoolchain --module-name EMChat --sdk-root /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk --xcode-version 17F113 --platform-family iOS --deployment-target 16.0 --bundle-identifier social.emchat --output /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app --target-triple arm64-apple-ios16.0-simulator --binary-file /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/EMChat --dependency-file /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/Objects-normal/arm64/EMChat_dependency_info.dat --stringsdata-file /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/Objects-normal/arm64/EMChat.SwiftFileList --metadata-file-list /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/EMChat.DependencyMetadataFileList --static-metadata-file-list /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/EMChat.DependencyStaticMetadataFileList --swift-const-vals-list /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/Objects-normal/arm64/EMChat.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2026-12-31 09:37:27.319 appintentsmetadataprocessor[49056:123921] Starting appintentsmetadataprocessor export
+2026-12-31 09:37:27.394 appintentsmetadataprocessor[49056:123921] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+
+CopySwiftLibs /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/EMChat --scan-folder /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/Frameworks --scan-folder /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/PlugIns --scan-folder /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/SystemExtensions --scan-folder /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.ulP2Sm/Metal.xctoolchain --toolchain /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
+GenerateDSYMFile /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app.dSYM /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/EMChat (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/dsymutil /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/EMChat -o /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app.dSYM
+
+AppIntentsSSUTraining (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/Info.plist --temp-dir-path /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/ssu --bundle-id social.emchat --product-path /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app --extracted-metadata-path /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/Metadata.appintents --metadata-file-list /Users/runner/work/_temp/xcode/Build/Intermediates.noindex/EMChat.build/Release-iphonesimulator/EMChat.build/EMChat.DependencyMetadataFileList --source-file /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app/Info.plist --archive-ssu-assets
+2026-12-31 09:37:27.535 appintentsnltrainingprocessor[49099:124032] Parsing options for appintentsnltrainingprocessor
+2026-12-31 09:37:27.535 appintentsnltrainingprocessor[49099:124032] Starting AppIntents SSU YAML Generation
+2026-12-31 09:37:27.566 appintentsnltrainingprocessor[49099:124032] No AppShortcuts found - Skipping.
+
+CodeSign /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app
+
+RegisterExecutionPolicyException /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    builtin-RegisterExecutionPolicyException /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app
+
+Validate /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    builtin-validationUtility /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app -validate-for-store -shallow-bundle -infoplist-subpath Info.plist
+
+Touch /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app (in target 'EMChat' from project 'EMChat')
+    cd /Users/runner/work/emchat/emchat/mobile/ios/iPhone
+    /usr/bin/touch -c /Users/runner/work/_temp/xcode/Build/Products/Release-iphonesimulator/EMChat.app
+
+note: Run script build phase 'Build the shared part' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'EMChat' from project 'EMChat')
+** BUILD SUCCEEDED **
+
