@@ -100,7 +100,8 @@ fun EmChatApp(app: EmChat) {
                     when (it) {
                         EmChat.Stage.STARTING -> Box(Modifier.fillMaxSize(), Alignment.Center) { Spin() }
                         EmChat.Stage.SIGNED_OUT, EmChat.Stage.PIN -> SignIn()
-                        EmChat.Stage.IN -> Inside()
+                        // Gone at once when signed out: only an empty page fades away, nothing of the account
+                        EmChat.Stage.IN -> if (app.stage == EmChat.Stage.IN) Inside()
                     }
                 }
                 Note(app.note, Modifier.align(Alignment.TopCenter))

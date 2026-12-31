@@ -490,6 +490,16 @@ fun main(args: Array<String>) {
         p.close(); lost.close()
     }
 
+    /** Signing out: from the first moment on, nothing of the account may be drawn any more, also not an empty profile. */
+    suspend fun leave() {
+        val p = phone("check-leave", "ana"); p.see("Home"); p.tap("Profile"); p.see("Edit profile"); p.run(600)
+        p.app.forget(); p.until("signed out") { p.app.stage == EmChat.Stage.SIGNED_OUT }
+        val seen = LinkedHashSet<String>()
+        repeat(30) { p.run(16); seen += p.words(); if (it == 6) p.shot("leave") }
+        check("only the start screen appears: ${seen.take(12)}", seen.isNotEmpty() && listOf("This account is private", "Edit profile", "Profile", "Message", "Posts", "@", "New post").none { it in seen })
+        p.see("Create account"); p.run(500); p.shot("leave-done"); p.close()
+    }
+
     /** Known answers, so the building blocks can't drift from the website's. */
     fun blocks() {
         fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
@@ -546,7 +556,7 @@ fun main(args: Array<String>) {
     }
 
     val problem = runBlocking(Dispatchers.Main) {
-        runCatching { when (part) { "requests" -> requests(); "posts" -> posts(); "talk" -> talk(); "old" -> old(); "chats" -> chats(); "groups" -> groups(); "hostile1" -> hostile(0); "hostile2" -> hostile(1); "signup" -> signup(); "ping" -> ping(); "web1" -> web(false); "web2" -> web(true); "blocks" -> blocks(); "careful" -> careful(); "pin" -> pin(); "devices" -> devices() } }.exceptionOrNull()
+        runCatching { when (part) { "leave" -> leave(); "requests" -> requests(); "posts" -> posts(); "talk" -> talk(); "old" -> old(); "chats" -> chats(); "groups" -> groups(); "hostile1" -> hostile(0); "hostile2" -> hostile(1); "signup" -> signup(); "ping" -> ping(); "web1" -> web(false); "web2" -> web(true); "blocks" -> blocks(); "careful" -> careful(); "pin" -> pin(); "devices" -> devices() } }.exceptionOrNull()
     }
     if (problem != null) { bad++; println("STOPPED $part: ${problem.message ?: problem}"); if (problem !is IllegalStateException) problem.printStackTrace(System.out) }
     println("$part: $good passed, $bad failed")

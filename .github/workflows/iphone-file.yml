@@ -1,0 +1,149 @@
+# Builds the iPhone app the way it goes onto real iPhones and keeps it as EMChat.ipa on the branch "iphone-file".
+# The file is not signed: whoever installs it signs it with their own Apple account.
+name: iPhone file
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/iphone-file.yml]
+  workflow_dispatch:
+
+concurrency:
+  group: iphone-file
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  BUILD: 1   # raise this number to get a new file
+  PROJECT: mobile/ios/iPhone/EMChat.xcodeproj
+  KEPT: |
+    ~/.konan
+    ~/.gradle/caches
+    ~/.gradle/wrapper
+
+jobs:
+  file:
+    name: Build it for real iPhones
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.KEPT }}
+          key: iphone-${{ hashFiles('mobile/shared/**', 'mobile/ios/src/**', 'mobile/**/*.kts', 'mobile/gradle.properties') }}
+          restore-keys: iphone-
+      - name: Build
+        run: |
+          set -o pipefail
+          mkdir -p ~/.gradle results
+          echo 'org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8' >> ~/.gradle/gradle.properties
+          xcodebuild archive -project "$PROJECT" -scheme EMChat -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/EMChat.xcarchive" -derivedDataPath "$RUNNER_TEMP/xcode" CURRENT_PROJECT_VERSION="$BUILD" CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log
+      - name: Pack
+        run: |
+          app="$RUNNER_TEMP/EMChat.xcarchive/Products/Applications/EMChat.app"
+          mkdir Payload
+          cp -R "$app" Payload/
+          zip -qry results/EMChat.ipa Payload
+          for key in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion MinimumOSVersion EMChatServer; do echo "$key: $(plutil -extract $key raw "$app/Info.plist")"; done | tee results/about.txt
+          xcrun vtool -show-build "$app/EMChat" | grep -E "platform|minos|sdk" | tee -a results/about.txt
+          du -h results/EMChat.ipa | cut -f1 | tee -a results/about.txt
+          (cd results && shasum -a 256 EMChat.ipa) | tee -a results/about.txt
+          grep -qx "EMChatServer: https://emchat.social" results/about.txt
+          grep -q "platform IOS$" results/about.txt
+      - name: Collect the log
+        if: always()
+        run: |
+          mkdir -p results
+          tail -n 400 build.log | cut -c1-2000 > results/file-build.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: file, path: results }
+
+  start:
+    name: Start the finished version on a simulated iPhone
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.KEPT }}
+          key: iphone-${{ hashFiles('mobile/shared/**', 'mobile/ios/src/**', 'mobile/**/*.kts', 'mobile/gradle.properties') }}
+          restore-keys: iphone-
+      - name: Build
+        run: |
+          set -o pipefail
+          mkdir -p ~/.gradle results
+          echo 'org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8' >> ~/.gradle/gradle.properties
+          IPHONE=$(xcrun simctl list devices available | grep -E '^ +iPhone [0-9]+ \(' | tail -1 | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}')
+          echo "IPHONE=$IPHONE" >> "$GITHUB_ENV"
+          xcrun simctl boot "$IPHONE"
+          xcodebuild build -project "$PROJECT" -scheme EMChat -configuration Release -destination "id=$IPHONE" -derivedDataPath "$RUNNER_TEMP/xcode" EMCHAT_SERVER=http://127.0.0.1:8131 2>&1 | tee build.log
+      - name: Start
+        run: |
+          xcrun simctl bootstatus "$IPHONE" -b
+          xcrun simctl install "$IPHONE" "$RUNNER_TEMP/xcode/Build/Products/Release-iphonesimulator/EMChat.app"
+          pid=$(xcrun simctl launch "$IPHONE" social.emchat | grep -oE '[0-9]+$')
+          sleep 20
+          xcrun simctl io "$IPHONE" screenshot results/start.png
+          ps -p "$pid" && echo "still open after 20 seconds" | tee results/start.txt
+      - name: Collect the log
+        if: always()
+        run: |
+          mkdir -p results
+          tail -n 400 build.log | cut -c1-2000 > results/start-build.txt
+          cp ~/Library/Logs/DiagnosticReports/EMChat*.ips results/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: start, path: results }
+
+  keep:
+    name: Keep the file
+    needs: [file, start]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { path: results, merge-multiple: true }
+      - run: |
+          cd results || exit 0   # the build never started
+          git init -q -b iphone-file
+          git config user.name "Egzon Mehmedi"
+          git config user.email "egzon@emchat.social"
+          git add -A
+          git commit -q -m "iPhone file $BUILD: build ${{ needs.file.result }}, start ${{ needs.start.result }} (${GITHUB_SHA:0:7})"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" iphone-file
+
+  again:
+    name: Ask again if no Mac was free
+    needs: [file, start]
+    if: ${{ always() && (needs.file.result != 'success' || needs.start.result != 'success') && github.run_attempt < 8 }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      checks: read
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: |
+          nomac=0
+          for job in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | .id'); do
+            nomac=$((nomac + $(gh api "repos/$GITHUB_REPOSITORY/check-runs/$job/annotations" --jq '[.[] | select(.message | contains("not acquired by Runner"))] | length')))
+          done
+          newest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          echo "no Mac was free: $nomac, newest version: $newest"
+          if [ "$nomac" != 0 ] && [ "$newest" = "$GITHUB_SHA" ]; then gh workflow run iphone-again.yml -R "$GITHUB_REPOSITORY" -f run="$GITHUB_RUN_ID"; fi
