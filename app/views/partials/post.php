@@ -55,7 +55,7 @@ $short = !$hasMedia && mb_strlen(trim($post['body'])) < 90;
       <?php else: ?>
         <a class="post__action" href="<?= e(url('/login')) ?>" aria-label="<?= t('Like') ?>"><?= icon('heart', '', 24) ?><span class="cnt"><?= (int) $post['like_count'] ?: '' ?></span></a>
       <?php endif; ?>
-      <a class="post__action" href="<?= e($permalink) ?>#reply" aria-label="<?= t('Reply') ?>">
+      <a class="post__action" href="<?= e($permalink) ?>/reply" aria-label="<?= t('Reply') ?>">
         <?= icon('comment', '', 24) ?><span class="cnt" data-replies><?= (int) $post['reply_count'] ?: '' ?></span>
       </a>
       <button class="post__action post__action--share" type="button" data-copy="<?= e($permalink) ?>" data-share aria-label="<?= t('Share') ?>"><?= icon('share', '', 24) ?></button>

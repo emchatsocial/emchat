@@ -51,6 +51,9 @@ final class FeedController extends Controller
     {
         $viewer = current_user();
         $q = trim((string) Request::input('q', ''));
+        if ($q !== '') {
+            $this->throttleSearch('/explore');
+        }
 
         $people = $q !== '' ? User::search($q, 12, $viewer ? (int) $viewer['id'] : null) : [];
         // Logged-out visitors see the owner's latest public posts, so the page isn't empty.

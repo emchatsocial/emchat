@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App;
 
+use App\Models\SignIn;
+
 final class Auth
 {
     private ?array $cache = null;
@@ -23,6 +25,15 @@ final class Auth
         $user = $this->db->first('SELECT * FROM users WHERE id = ?', [$id]);
         if (!$user) {
             unset($_SESSION['uid']);
+            return $this->cache = null;
+        }
+        // Logged out from another device (Settings, Devices). The app's token was already checked in api-routes.php.
+        if (!Request::isApi() && !SignIn::valid((int) $id)) {
+            $_SESSION = [];
+            if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) {
+                session_regenerate_id(true);
+            }
+            flash(t('You\'ve been logged out on this device. Please log in again.'), 'info');
             return $this->cache = null;
         }
         // Touch last_seen at most every 60s.
@@ -49,12 +60,14 @@ final class Auth
             session_regenerate_id(true);
         }
         $_SESSION['uid'] = $userId;
+        SignIn::start($userId);
         $this->loaded = false;
         $this->cache = null;
     }
 
     public function logout(): void
     {
+        SignIn::end();
         $_SESSION = [];
         if (session_status() !== PHP_SESSION_ACTIVE) {
             return;
@@ -95,7 +108,10 @@ final class Auth
         if (!$row || $row['consumed_at'] !== null || strtotime($row['expires_at']) < time()) {
             return null;
         }
-        $this->db->run('UPDATE login_tokens SET consumed_at = NOW() WHERE id = ?', [$row['id']]);
+        // Of two requests with the same link at the same moment, only one gets in.
+        if (!$this->db->run('UPDATE login_tokens SET consumed_at = NOW() WHERE id = ? AND consumed_at IS NULL', [$row['id']])->rowCount()) {
+            return null;
+        }
         // Invalidate other outstanding tokens for this email.
         $this->db->run(
             'UPDATE login_tokens SET consumed_at = NOW() WHERE email = ? AND consumed_at IS NULL',

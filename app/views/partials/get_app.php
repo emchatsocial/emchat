@@ -16,11 +16,11 @@ $quiet = 'btn btn--ghost btn--lg';
 ?>
 <div class="px-cta px-get<?= $soon ? ' px-get--soon' : '' ?>">
 <?php if ($file): ?>
-  <a class="<?= $bright ?>" href="<?= e($here ? $app['url'] : url('/download') . '#android') ?>"><?= icon('download', '', 21) ?><span><?= t('Download for {0}', ['Android']) ?></span></a>
+  <a class="<?= $bright ?>" href="<?= e($here ? $app['url'] : url('/download/android')) ?>"><?= icon('download', '', 21) ?><span><?= t('Download for {0}', ['Android']) ?></span></a>
 <?php elseif ($soon): ?>
-  <a class="<?= $quiet ?>" href="<?= e(url('/download') . ($row !== '' ? '#' . $row : '')) ?>"<?= $device === 'mac' ? ' data-ipad="' . t('Coming soon to {0}', ['iPad']) . '"' : '' ?>><?= icon($mark, '', 21) ?><span><?= $device === '' ? t('Apps coming soon') : t('Coming soon to {0}', [Device::NAMES[$device]]) ?></span></a>
+  <a class="<?= $quiet ?>" href="<?= e(url('/download' . ($row !== '' ? '/' . $row : ''))) ?>"<?= $device === 'mac' ? ' data-ipad="' . t('Coming soon to {0}', ['iPad']) . '"' : '' ?>><?= icon($mark, '', 21) ?><span><?= $device === '' ? t('Apps coming soon') : t('Coming soon to {0}', [Device::NAMES[$device]]) ?></span></a>
 <?php elseif ($device !== ''): ?>
-  <a class="<?= $bright ?>" href="#<?= $row ?>" data-install><?= icon('download', '', 21) ?><span><?= t('Install from browser') ?></span></a>
+  <a class="<?= $bright ?>" href="<?= e(url('/download/' . $row)) ?>" data-install><?= icon('download', '', 21) ?><span><?= t('Install from browser') ?></span></a>
 <?php endif; ?>
   <a class="<?= $soon || $device === '' ? $bright : $quiet ?>" href="<?= e(url('/login')) ?>"><?= t('Open in browser') ?></a>
 </div>

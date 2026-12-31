@@ -63,6 +63,7 @@ import social.emchat.Feel
 import social.emchat.Picked
 import social.emchat.T
 import social.emchat.array
+import social.emchat.cleanName
 import social.emchat.data
 import kotlin.coroutines.resume
 
@@ -175,7 +176,7 @@ class IPhoneDevice(override val server: String, private val safe: Safe) : Device
     }
 
     override suspend fun keep(name: String, mime: String, bytes: ByteArray): Boolean = if (mime.startsWith("image/")) keepPhoto(bytes) else {
-        val file = NSURL.fileURLWithPath(NSTemporaryDirectory() + name.replace(Regex("[/:\\\\]"), "_"))
+        val file = NSURL.fileURLWithPath(NSTemporaryDirectory() + cleanName(name).ifEmpty { "file" })
         if (!bytes.data().writeToURL(file, true)) false else {
             val saved = files(UIDocumentPickerViewController(forExportingURLs = listOf(file), asCopy = true)) != null
             NSFileManager.defaultManager.removeItemAtURL(file, null)

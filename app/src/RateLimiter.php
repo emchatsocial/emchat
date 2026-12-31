@@ -8,27 +8,29 @@ final class RateLimiter
     public function __construct(private Database $db) {}
 
     /**
-     * Returns true if the action is allowed (and records a hit).
+     * Returns true if the action is allowed (and records it). Something big can count for more than one ($cost).
+     * Checking and counting is a single step in the database, so many requests sent at the same moment
+     * can't all slip through before the first one is counted.
      */
-    public function attempt(string $bucket, int $max, int $perSeconds): bool
+    public function attempt(string $bucket, int $max, int $perSeconds, int $cost = 1): bool
     {
-        $bucket = substr($bucket, 0, 120);
-        $now = time();
-        $this->sweep($now);
-        $row = $this->db->first('SELECT hits, window_end FROM rate_limits WHERE bucket = ?', [$bucket]);
-
-        if (!$row || strtotime($row['window_end']) < $now) {
-            $this->db->run(
-                'REPLACE INTO rate_limits (bucket, hits, window_end) VALUES (?, 1, ?)',
-                [$bucket, date('Y-m-d H:i:s', $now + $perSeconds)]
-            );
-            return true;
-        }
-        if ((int) $row['hits'] >= $max) {
+        if ($cost > $max) {
             return false;
         }
-        $this->db->run('UPDATE rate_limits SET hits = hits + 1 WHERE bucket = ?', [$bucket]);
-        return true;
+        $bucket = substr($bucket, 0, 120);
+        $time = time();
+        $this->sweep($time);
+        $now = date('Y-m-d H:i:s', $time);
+        $end = date('Y-m-d H:i:s', $time + $perSeconds);
+        $this->db->run('INSERT IGNORE INTO rate_limits (bucket, hits, window_end) VALUES (?, 0, ?)', [$bucket, $end]);
+        // $cost and $max are whole numbers (int), written into the query as such.
+        return $this->db->run(
+            "UPDATE rate_limits
+             SET hits = CASE WHEN window_end < ? THEN {$cost} ELSE hits + {$cost} END,
+                 window_end = CASE WHEN window_end < ? THEN ? ELSE window_end END
+             WHERE bucket = ? AND (window_end < ? OR hits + {$cost} <= {$max})",
+            [$now, $now, $end, $bucket, $now]
+        )->rowCount() > 0;
     }
 
     /** Delete every expired entry. No cron on shared hosting, so this runs with each limited action. */

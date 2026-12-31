@@ -28,6 +28,9 @@ final class Database
         $sql = preg_replace('/NOW\(\)\s*-\s*INTERVAL (\d+) (DAY|HOUR|MINUTE)/i', "datetime('now','-$1 $2')", $sql);
         $sql = str_replace('<=>', 'IS', $sql);
         $sql = preg_replace('/\) ENGINE=\w+ [^)]*$/', ')', $sql);
+        if (preg_match('/^\s*CREATE TABLE/i', $sql)) { // tables the website creates when it first needs them
+            $sql = preg_replace(['/BIGINT UNSIGNED NOT NULL AUTO_INCREMENT/', '/^\s*PRIMARY KEY \(id\),\n/m', '/UNIQUE KEY \w+ /', '/,\s*KEY \w+ \(\w+\)/'], ['INTEGER PRIMARY KEY AUTOINCREMENT', '', 'UNIQUE ', ''], str_replace("\r", '', $sql));
+        }
         $sql = preg_replace('/INSERT IGNORE/i', 'INSERT OR IGNORE', $sql);
         $sql = preg_replace('/^\s*DELETE (\w+) FROM (\w+) \1 (JOIN .*)$/is', 'DELETE FROM $2 WHERE rowid IN (SELECT $1.rowid FROM $2 $1 $3)', $sql);
         if (stripos($sql, 'ON DUPLICATE KEY UPDATE') !== false) {

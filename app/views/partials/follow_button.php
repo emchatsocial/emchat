@@ -1,0 +1,2 @@
+<?php /** Follow button for somebody who follows this member or just asked to.  @var string $username  @var string $status  @var bool $hidden */ ?>
+<form method="post" action="<?= e(url(($status === 'none' ? '/x/follow/' : '/x/unfollow/') . $username)) ?>" data-ajax="follow"<?= !empty($hidden) ? ' hidden' : '' ?>><?= csrf_field() ?><button class="btn <?= $status === 'none' ? 'btn--primary' : 'btn--ghost' ?> btn--sm" data-follow><?= $status === 'accepted' ? t('Following') : ($status === 'pending' ? t('Requested') : t('Follow back')) ?></button></form>

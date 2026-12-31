@@ -194,24 +194,21 @@ function initials(string $name): string
  */
 function rich_text(string $text): string
 {
-    $html = e($text);
-    $html = preg_replace_callback(
-        '~\bhttps?://[^\s<]+~',
-        static fn ($m) => '<a href="' . e($m[0]) . '" rel="nofollow noopener" target="_blank">'
-            . e(preg_replace('~^https?://(www\.)?~', '', $m[0])) . '</a>',
-        $html
-    );
-    $html = preg_replace_callback(
-        '~(^|[^a-zA-Z0-9_/])@([a-zA-Z0-9_]{1,30})~',
-        static fn ($m) => $m[1] . '<a href="' . e(url('@' . $m[2])) . '">@' . e($m[2]) . '</a>',
-        $html
-    );
-    $html = preg_replace_callback(
-        '~(^|\s)#([a-zA-Z0-9_]{1,40})~',
-        static fn ($m) => $m[1] . '<span class="hashtag">#' . e($m[2]) . '</span>',
-        $html
-    );
-    return nl2br($html, false);
+    // One pass over the plain text: every piece is escaped exactly once, and a name inside a web address stays part of it.
+    $html = '';
+    $at = 0;
+    preg_match_all('~\bhttps?://[^\s<>"]+|(?<![a-zA-Z0-9_/])@([a-zA-Z0-9_]{1,30})|(?<!\S)#([a-zA-Z0-9_]{1,40})~', $text, $found, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+    foreach ($found as $m) {
+        [$all, $start] = $m[0];
+        $html .= e(substr($text, $at, $start - $at));
+        $at = $start + strlen($all);
+        $html .= match ($all[0]) {
+            '@'     => '<a href="' . e(url($all)) . '">' . e($all) . '</a>',
+            '#'     => '<span class="hashtag">' . e($all) . '</span>',
+            default => '<a href="' . e($all) . '" rel="nofollow noopener" target="_blank">' . e(preg_replace('~^https?://(www\.)?~', '', $all)) . '</a>',
+        };
+    }
+    return nl2br($html . e(substr($text, $at)), false);
 }
 
 /** A group notice ("added Mira", "left the group") is stored in English; show it in the reader's language. */
@@ -235,10 +232,11 @@ function group_notice(string $body): string
     return t($body);
 }
 
-/** Current authenticated user array or null. */
+/** Current authenticated user array or null. A suspended member counts as signed out everywhere. */
 function current_user(): ?array
 {
-    return App::auth()->user();
+    $user = App::auth()->user();
+    return $user && $user['suspended_at'] === null ? $user : null;
 }
 
 /** A request path that is safe to redirect back to (no host, no scheme). */
@@ -261,7 +259,7 @@ function safe_path(?string $path, string $fallback = '/feed'): string
 
 function require_login(): array
 {
-    $user = current_user();
+    $user = App::auth()->user(); // not current_user(): someone suspended is told so below
     if (\App\Request::isApi() && (!$user || $user['suspended_at'] !== null)) {
         json_response(['ok' => false, 'auth' => false, 'error' => $user ? t('Your account has been suspended.') : t('Please sign in again.')], 401);
     }

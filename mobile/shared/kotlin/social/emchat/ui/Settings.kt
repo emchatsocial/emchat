@@ -54,6 +54,7 @@ import social.emchat.Page
 import social.emchat.Person
 import social.emchat.Picked
 import social.emchat.Seal
+import social.emchat.SignedIn
 import social.emchat.T
 import social.emchat.Upload
 import social.emchat.Vault
@@ -115,6 +116,7 @@ fun SettingsScreen() {
         Block {
             Item(Icons.shield, T("Privacy and safety")) { app.nav.open(Page.PrivacyPage) }
             if (app.me.e2e) Item(Icons.lock, T("Encryption"), value = when (app.vaultState) { Vault.State.READY -> T("On"); Vault.State.LOCKED -> T("Locked"); else -> null }) { app.nav.open(Page.EncryptionPage) }
+            Item(Icons.phone, T("Devices")) { app.nav.open(Page.DevicesPage) }
             Item(Icons.person, T("Account")) { app.nav.open(Page.AccountPage) }
         }
         Block {
@@ -232,6 +234,59 @@ fun PrivacyScreen() {
     }
 }
 
+// ------------------------------------------------------------------ devices
+
+/** Every browser and phone that is signed in to this account, and a way to sign them out. */
+@Composable
+fun DevicesScreen() {
+    val app = LocalApp.current
+    var list by remember { mutableStateOf<List<SignedIn>?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var all by remember { mutableStateOf(false) }
+    val load: () -> Unit = { error = null; app.go(quiet = true, onError = { error = it.message }) { list = app.api.get<Answer>("/devices").devices } }
+    LaunchedEffect(app.active) { if (app.active) load() }
+
+    Sheet(T("Devices")) {
+        Txt(T("These browsers and phones are signed in to your account. Sign out any that you no longer use or don't recognise."), Modifier.padding(horizontal = 6.dp, vertical = 4.dp), size = 15, color = look.soft)
+        val devices = list
+        if (devices == null) { if (error != null) Failed(error, retry = load) else repeat(3) { BoneRow(34.dp) }; return@Sheet }
+        Block(T("This device")) { devices.filter { it.here }.forEach { DeviceRow(it) } }
+        val others = devices.filter { !it.here }
+        Block(T("Other devices")) {
+            if (others.isEmpty()) Txt(T("No other devices are listed."), Modifier.padding(16.dp), color = look.soft)
+            others.forEach { one ->
+                DeviceRow(one) {
+                    Quiet(T("Sign out"), small = true) {
+                        app.device.feel(Feel.TAP)
+                        app.go(onError = { load() }) {
+                            app.api.post<Answer>("/devices/${one.id}/logout")
+                            list = list?.filter { it.id != one.id }
+                            app.say(T("That device is signed out."))
+                        }
+                    }
+                }
+            }
+        }
+        // Also when nothing is listed: a browser that hasn't been used since this list exists is not on it yet
+        Block { Item(Icons.leave, T("Sign out all other devices"), danger = true) { all = true } }
+        Block(T("Lost a phone?"), T("Sign it out here. If your email is open on that phone, change your email password too, because that's where sign-in links and codes arrive.")) {}
+    }
+    if (all) Confirm(T("Sign out all other devices?"), T("This phone stays signed in."), T("Sign out"), { all = false }) {
+        app.go(onError = { load() }) { app.api.post<Answer>("/devices/logout-others"); load(); app.say(T("All other devices are signed out.")) }
+    }
+}
+
+@Composable
+private fun DeviceRow(device: SignedIn, end: (@Composable () -> Unit)? = null) = Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Glyph(if (device.phone) Icons.phone else Icons.laptop, null, look.text, 22, Modifier.padding(end = 15.dp).size(22.dp))
+    Column(Modifier.weight(1f)) {
+        Txt(device.name, size = 16, weight = 520)
+        Txt(device.last, Modifier.padding(top = 2.dp), size = 13, color = look.soft)
+        if (device.login.isNotEmpty()) Txt(device.login, size = 13, color = look.soft)
+    }
+    if (end != null) Box(Modifier.padding(start = 12.dp)) { end() }
+}
+
 // ------------------------------------------------------------------ encryption
 
 @Composable
@@ -273,13 +328,27 @@ fun EncryptionScreen() {
             Vault.State.LOCKED -> {
                 Column(Modifier.clip(RoundedCornerShape(22.dp)).background(look.card).padding(20.dp)) {
                     Glyph(Icons.key, null, look.accent, 28)
-                    Txt(T("Unlock your encrypted chats"), Modifier.padding(top = 14.dp), size = 20, weight = 680)
-                    Txt(if (backup) T("Enter the PIN you set on the website or on your other device. Your earlier messages then open on this phone too.") else T("Your account doesn't have a PIN yet. Open EMChat where you can read your messages, for example in your browser. Go to Settings, Encryption, and set a PIN. Then enter it here."), Modifier.padding(top = 6.dp, bottom = 18.dp), color = look.soft)
-                    PinField(pin, { pin = it; error = null }, T("Your PIN"))
-                    if (error != null) Txt(error!!, Modifier.padding(start = 4.dp, top = 8.dp), size = 14, color = look.bad)
-                    Cta(T("Unlock"), Modifier.fillMaxWidth().padding(top = 14.dp), busy, pin.length >= 6) { run(T("Your chats are unlocked")) { app.unlock(pin) } }
+                    if (backup) {
+                        Txt(T("Unlock your encrypted chats"), Modifier.padding(top = 14.dp), size = 20, weight = 680)
+                        Txt(T("Enter the PIN you set on the website or on your other device. Your earlier messages then open on this phone too."), Modifier.padding(top = 6.dp, bottom = 18.dp), color = look.soft)
+                        PinField(pin, { pin = it; error = null }, T("Your PIN"))
+                        if (error != null) Txt(error!!, Modifier.padding(start = 4.dp, top = 8.dp), size = 14, color = look.bad)
+                        Cta(T("Unlock"), Modifier.fillMaxWidth().padding(top = 14.dp), busy, pin.length >= 6) { run(T("Your chats are unlocked")) { app.unlock(pin) } }
+                    } else { // no PIN anywhere yet: choose it right here
+                        Txt(T("Set a PIN for your chats"), Modifier.padding(top = 14.dp), size = 20, weight = 680)
+                        Txt(T("Your chats are end-to-end encrypted, and this phone doesn't have your key. Choose a PIN to keep chatting here. The same PIN then opens your chats on your other devices."), Modifier.padding(top = 6.dp, bottom = 18.dp), color = look.soft)
+                        PinField(pin, { pin = it; error = null }, T("New PIN"))
+                        Box(Modifier.height(14.dp))
+                        PinField(again, { again = it; error = null }, T("Repeat PIN"))
+                        if (error != null) Txt(error!!, Modifier.padding(start = 4.dp, top = 8.dp), size = 14, color = look.bad)
+                        Cta(T("Set a PIN"), Modifier.fillMaxWidth().padding(top = 18.dp), busy, pin.length >= 6 && again.isNotEmpty()) {
+                            if (pin != again) error = T("The two PINs don't match.") else run(T("Backup saved")) { app.firstPin(pin) }
+                        }
+                        Txt(T("I already have a PIN"), Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp).press { app.go { app.checkVault(); if (!app.hasPin) error = T("There is no PIN for your account yet.") } }.padding(horizontal = 14.dp, vertical = 9.dp), weight = 600, color = look.accent)
+                    }
                 }
-                Block(note = T("Use this only if you no longer have the PIN or the other device.")) { Item(Icons.lock, T("Start with a new key"), T("Earlier encrypted messages stay unreadable here."), danger = true) { sure = "fresh" } }
+                if (backup) Block(note = T("Use this only if you no longer have the PIN or the other device.")) { Item(Icons.lock, T("Start with a new key"), T("Earlier encrypted messages stay unreadable here."), danger = true) { sure = "fresh" } }
+                else Txt(T("Earlier messages can't be opened here. If you can still read them on another device, set the PIN there first under Settings → Encryption, then enter it here."), Modifier.padding(horizontal = 20.dp, vertical = 14.dp), size = 14, color = look.soft)
             }
             Vault.State.READY -> {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(look.card).padding(20.dp)) {

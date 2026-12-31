@@ -111,8 +111,8 @@ fun ChatsScreen() {
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().press(scale = .985f) { app.nav.open(Page.EncryptionPage) }.clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp)).background(look.raised).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Glyph(Icons.key, null, look.accent, 22)
                         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                            Txt(T("Unlock your encrypted chats"), weight = 640)
-                            Txt(if (app.hasPin) T("Enter your PIN to read earlier messages on this phone.") else T("Set a PIN in your browser first, then enter it here."), size = 14, color = look.soft)
+                            Txt(if (app.hasPin) T("Unlock your encrypted chats") else T("Set a PIN for your chats"), weight = 640)
+                            Txt(if (app.hasPin) T("Enter your PIN to read earlier messages on this phone.") else T("Choose a PIN to use encrypted chats on this phone."), size = 14, color = look.soft)
                         }
                         Glyph(Icons.forward, null, look.faint, 18)
                     }

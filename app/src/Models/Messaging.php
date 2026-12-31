@@ -10,6 +10,12 @@ final class Messaging
     /** How long after sending a message the sender may still edit it (seconds). */
     public const EDIT_WINDOW = 5400; // 1 hour 30 minutes
 
+    /** The most people one group can have. */
+    public const GROUP_MAX = 100;
+
+    /** How many people without any connection to them a member can put into groups in one day. */
+    private const STRANGERS_A_DAY = 20;
+
     /** Find or create a 1:1 conversation. Returns conversation id or 0 if blocked. */
     public static function conversationWith(int $userId, int $otherId): int
     {
@@ -21,12 +27,14 @@ final class Messaging
             [$userId, $otherId, $otherId, $userId])) {
             return 0;
         }
-        // A 1:1 conversation that BOTH users are in and that has exactly 2 participants.
+        // A 1:1 conversation that BOTH users are in and that has exactly 2 participants. Never a group that
+        // happens to have two: its admin could add others, who would then read along.
         $existing = $db->column(
             'SELECT cp.conversation_id
              FROM conversation_participants cp
              WHERE cp.conversation_id IN (SELECT conversation_id FROM conversation_participants WHERE user_id = ?)
                AND cp.conversation_id IN (SELECT conversation_id FROM conversation_participants WHERE user_id = ?)
+               AND cp.conversation_id IN (SELECT id FROM conversations WHERE is_group = 0)
              GROUP BY cp.conversation_id
              HAVING COUNT(*) = 2
              ORDER BY cp.conversation_id ASC
@@ -42,6 +50,7 @@ final class Messaging
                 'SELECT cp.conversation_id FROM conversation_participants cp
                  WHERE cp.conversation_id IN (SELECT conversation_id FROM conversation_participants WHERE user_id = ?)
                    AND cp.conversation_id IN (SELECT conversation_id FROM conversation_participants WHERE user_id = ?)
+                   AND cp.conversation_id IN (SELECT id FROM conversations WHERE is_group = 0)
                  GROUP BY cp.conversation_id HAVING COUNT(*) = 2 LIMIT 1',
                 [$userId, $otherId]
             );
@@ -105,7 +114,7 @@ final class Messaging
     /**
      * "Delete chat" for one person: hide everything up to now and drop the thread
      * from their inbox. It reappears (with only new messages) if someone writes
-     * again. When every remaining participant has cleared it, it is hard-deleted.
+     * again. When nobody in it has anything left to see, it is hard-deleted.
      */
     public static function clearChat(int $conversationId, int $userId): bool
     {
@@ -117,9 +126,11 @@ final class Messaging
             'UPDATE conversation_participants SET cleared_at = NOW() WHERE conversation_id = ? AND user_id = ?',
             [$conversationId, $userId]
         );
-        // Everyone gone / everyone cleared → nothing to keep.
+        // Everyone gone / everyone cleared → nothing to keep. Someone who cleared it earlier and was written to
+        // again still has those newer messages.
         $liveParticipants = (int) $db->column(
-            'SELECT COUNT(*) FROM conversation_participants WHERE conversation_id = ? AND cleared_at IS NULL',
+            'SELECT COUNT(*) FROM conversation_participants cp WHERE cp.conversation_id = ? AND (cp.cleared_at IS NULL
+                OR EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = cp.conversation_id AND m.created_at > cp.cleared_at))',
             [$conversationId]
         );
         if ($liveParticipants === 0) {
@@ -377,7 +388,8 @@ final class Messaging
         }
         $db = App::db();
         $m = $db->first('SELECT * FROM messages WHERE id = ?', [$messageId]);
-        if (!$m || (int) $m['sender_id'] !== $userId || $m['deleted_at'] !== null) {
+        // Notices like "added Mira" count as sent by whoever did it, but nobody may put other words in them.
+        if (!$m || (int) $m['sender_id'] !== $userId || $m['deleted_at'] !== null || $m['kind'] === 'system') {
             return null;
         }
         if (strtotime($m['created_at']) < time() - self::EDIT_WINDOW) {
@@ -393,7 +405,7 @@ final class Messaging
     {
         $db = App::db();
         $m = $db->first('SELECT * FROM messages WHERE id = ?', [$messageId]);
-        if (!$m || (int) $m['sender_id'] !== $userId || $m['deleted_at'] !== null) {
+        if (!$m || (int) $m['sender_id'] !== $userId || $m['deleted_at'] !== null || $m['kind'] === 'system') {
             return false;
         }
         foreach ($db->all('SELECT path FROM message_attachments WHERE message_id = ?', [$messageId]) as $a) {
@@ -437,16 +449,21 @@ final class Messaging
         return (int) App::db()->column('SELECT conversation_id FROM messages WHERE id = ?', [$messageId]);
     }
 
-    /** People this user can start / continue a conversation with. */
+    /**
+     * People this user can start / continue a conversation with. Someone who switched off "Show me in search"
+     * is only found by people they are connected to, or by their exact username.
+     */
     public static function searchRecipients(int $userId, string $q = '', int $limit = 20): array
     {
         $params = [$userId, $userId, $userId];
         $where = '';
         if ($q !== '') {
             $like = '%' . str_replace(['%', '_'], ['\%', '\_'], $q) . '%';
-            $where = ' AND (u.username LIKE ? OR u.display_name LIKE ?)';
-            $params[] = $like;
-            $params[] = $like;
+            $where = " AND (u.username LIKE ? OR u.display_name LIKE ?)
+                       AND (u.discoverable = 1 OR u.username = ?
+                          OR u.id IN (SELECT followee_id FROM follows WHERE follower_id = ? AND status='accepted')
+                          OR u.id IN (SELECT follower_id FROM follows WHERE followee_id = ? AND status='accepted'))";
+            array_push($params, $like, $like, $q, $userId, $userId);
         } else {
             // default: people you follow or who follow you
             $where = " AND (u.id IN (SELECT followee_id FROM follows WHERE follower_id = ? AND status='accepted')
@@ -466,12 +483,12 @@ final class Messaging
         );
     }
 
-    /** For a 1:1 chat, when the other person last read it (for a "Seen" marker). */
+    /** For a 1:1 chat, when the other person last read it (for a "Seen" marker). Looking at a message request doesn't tell. */
     public static function readReceipt(int $conversationId, int $viewerId): ?string
     {
         return App::db()->column(
             'SELECT last_read_at FROM conversation_participants
-             WHERE conversation_id = ? AND user_id <> ? ORDER BY last_read_at DESC LIMIT 1',
+             WHERE conversation_id = ? AND user_id <> ? AND state <> \'request\' ORDER BY last_read_at DESC LIMIT 1',
             [$conversationId, $viewerId]
         );
     }
@@ -546,7 +563,32 @@ final class Messaging
     }
 
     /**
+     * May this member put that person into a group? Then the person's name, otherwise null. Members see each
+     * other's names in a group, so without limits somebody could go through all numbers and list everyone here.
+     */
+    private static function invitable(int $actorId, int $uid): ?string
+    {
+        $person = $uid > 0 && $uid !== $actorId ? User::find($uid) : null;
+        if (!$person || $person['suspended_at'] !== null || Social::blockedEitherWay($actorId, $uid)) {
+            return null;
+        }
+        $connected = App::db()->column(
+            "SELECT 1 FROM follows WHERE status = 'accepted' AND ((follower_id = ? AND followee_id = ?) OR (follower_id = ? AND followee_id = ?))",
+            [$actorId, $uid, $uid, $actorId]
+        ) ?? App::db()->column(
+            'SELECT 1 FROM conversation_participants a JOIN conversation_participants b ON b.conversation_id = a.conversation_id
+             JOIN conversations c ON c.id = a.conversation_id WHERE a.user_id = ? AND b.user_id = ? AND c.is_group = 0 LIMIT 1',
+            [$actorId, $uid]
+        );
+        if (!$connected && (!$person['discoverable'] || !App::limiter()->attempt('group-stranger:' . $actorId, self::STRANGERS_A_DAY, 86400))) {
+            return null;
+        }
+        return (string) $person['display_name'];
+    }
+
+    /**
      * @param array<int,int> $memberIds
+     * @return int the new group, or 0 when nobody on the list can be added
      */
     public static function createGroup(int $creatorId, string $title, array $memberIds): int
     {
@@ -554,7 +596,11 @@ final class Messaging
         if ($title === '') {
             $title = 'New group';
         }
-        $memberIds = array_values(array_unique(array_filter(array_map('intval', $memberIds), fn ($x) => $x > 0 && $x !== $creatorId)));
+        $memberIds = array_slice(array_values(array_unique(array_map('intval', $memberIds))), 0, self::GROUP_MAX - 1);
+        $memberIds = array_filter($memberIds, static fn ($uid) => self::invitable($creatorId, $uid) !== null);
+        if (!$memberIds) {
+            return 0;
+        }
 
         $db = App::db();
         return $db->transaction(function ($db) use ($creatorId, $title, $memberIds) {
@@ -569,21 +615,12 @@ final class Messaging
                 "INSERT INTO conversation_participants (conversation_id, user_id, role, added_by) VALUES (?, ?, 'admin', ?)",
                 [$cid, $creatorId, $creatorId]
             );
-            // valid targets: real users not blocking / blocked by creator
             foreach ($memberIds as $uid) {
-                $ok = $db->column(
-                    'SELECT 1 FROM users u WHERE u.id = ?
-                       AND u.id NOT IN (SELECT blocked_id FROM blocks WHERE blocker_id = ?)
-                       AND u.id NOT IN (SELECT blocker_id FROM blocks WHERE blocked_id = ?)',
-                    [$uid, $creatorId, $creatorId]
+                $state = self::follows($uid, $creatorId) ? 'active' : 'request';
+                $db->run(
+                    "INSERT INTO conversation_participants (conversation_id, user_id, role, state, added_by) VALUES (?, ?, 'member', ?, ?)",
+                    [$cid, $uid, $state, $creatorId]
                 );
-                if ($ok) {
-                    $state = self::follows($uid, $creatorId) ? 'active' : 'request';
-                    $db->run(
-                        "INSERT INTO conversation_participants (conversation_id, user_id, role, state, added_by) VALUES (?, ?, 'member', ?, ?)",
-                        [$cid, $uid, $state, $creatorId]
-                    );
-                }
             }
             self::system($cid, $creatorId, 'created the group');
             return $cid;
@@ -626,17 +663,16 @@ final class Messaging
         }
         $db = App::db();
         $added = 0;
+        $room = self::GROUP_MAX - count(self::participants($conversationId));
         foreach (array_unique(array_map('intval', $userIds)) as $uid) {
-            if ($uid <= 0 || self::isParticipant($conversationId, $uid)) {
+            if ($added >= $room) {
+                break;
+            }
+            if (self::isParticipant($conversationId, $uid)) {
                 continue;
             }
-            $ok = $db->column(
-                'SELECT display_name FROM users u WHERE u.id = ?
-                   AND u.id NOT IN (SELECT blocked_id FROM blocks WHERE blocker_id = ?)
-                   AND u.id NOT IN (SELECT blocker_id FROM blocks WHERE blocked_id = ?)',
-                [$uid, $actorId, $actorId]
-            );
-            if (!$ok) {
+            $name = self::invitable($actorId, $uid);
+            if ($name === null) {
                 continue;
             }
             $state = self::follows($uid, $actorId) ? 'active' : 'request';
@@ -644,7 +680,7 @@ final class Messaging
                 "INSERT INTO conversation_participants (conversation_id, user_id, role, state, added_by) VALUES (?, ?, 'member', ?, ?)",
                 [$conversationId, $uid, $state, $actorId]
             );
-            self::system($conversationId, $actorId, 'added ' . $ok);
+            self::system($conversationId, $actorId, 'added ' . $name);
             if ($state === 'active') {
                 Notification::push($uid, $actorId, 'message', $conversationId);
             }

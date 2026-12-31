@@ -1,6 +1,8 @@
 import androidx.compose.ui.geometry.Offset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import social.emchat.cut
+import social.emchat.AlertPage
 import social.emchat.Answer
 import social.emchat.ApiError
 import social.emchat.ChatInfo
@@ -75,6 +77,30 @@ fun main(args: Array<String>) {
         p.type("From the new app"); p.tap("Post comment"); p.see("From the new app"); p.run(1500)
         p.swipe(p.at(.5f, .3f), p.at(.5f, .8f)); p.tap("View more replies (1)", 0); p.see("Around nine, before it gets busy."); p.run(400); p.shot("old-comment"); check("opens the comment with its answers", app.nav.stack.size == 2)
         p.type("Works here too"); p.tap("Post comment"); p.see("Works here too"); check("answered the comment", app.api.get<Answer>("/posts/${(app.nav.stack.last().page as Page.PostPage).id}").replies.any { it.body == "Works here too" })
+        p.close()
+    }
+
+    /** Many follow requests are one line with a page of its own, a few are shown directly. Needs 40 of them on the test server. */
+    suspend fun requests() {
+        val p = phone("check-requests", "egzon"); val app = p.app
+        suspend fun server() = app.api.get<AlertPage>("/notifications")
+        fun waiting() = p.nodes("Approve").size
+        p.see("Ana Dimitrova"); app.look(); p.run(400)
+        check("requests count under the bell", app.news.count { it.type == "follow_request" } == 40 && app.news.size == app.pulse.notifications)
+        p.tap("Notifications"); p.see("Lea Berger and 39 others"); p.run(400); p.shot("requests-line")
+        check("one line instead of forty rows", waiting() == 0)
+        val (one, two, three) = server().requests
+        p.tap("Follow requests"); p.see("@${one.username}"); p.see("40"); p.run(500); p.shot("requests-page")
+        p.tap("Approve", 0); p.see("Follow back"); p.see("39"); p.tap("Decline", 0); p.gone("@${two.username}"); p.see("38"); p.tap("Follow back"); p.see("Following"); p.run(500); p.shot("requests-answered")
+        server().let { now -> check("the server knows", now.requests_total == 38 && now.requests.none { it.id == one.id || it.id == two.id } && now.items.none { it.unread && it.type == "follow_request" }) }
+        check("following back", app.api.get<Answer>("/users/${one.username}").user!!.let { it.follow != "none" && it.follows_you })
+        app.nav.open(Page.ProfilePage(three.username)); p.see("@${three.username}"); p.run(500); app.nav.back(); p.run(600); check("back on the same page", p.nodes("38").isNotEmpty() && p.nodes("Following").isNotEmpty())
+        server().requests.drop(2).forEach { app.api.post<Answer>("/users/${it.username}/deny") }
+        app.nav.back(); p.until("two rows") { waiting() == 2 }; p.run(400); p.shot("requests-few")
+        check("no line for two", p.nodes("Follow requests").size == 1 && app.nav.stack.isEmpty())
+        p.tap("Approve", 0); p.see("Follow back"); p.tap("Decline"); p.until("answered") { waiting() == 0 }; p.run(500); p.shot("requests-none-left")
+        check("nobody is left", server().let { it.requests.isEmpty() && it.requests_total == 0 })
+        app.nav.open(Page.RequestsPage(social.emchat.ui.AlertState(app))); p.see("You're all caught up"); p.run(400); p.shot("requests-empty")
         p.close()
     }
 
@@ -229,6 +255,98 @@ fun main(args: Array<String>) {
         check("signing out ends the session", runCatching { second.app.api.token = token + "x"; second.app.api.get<Answer>("/me") }.exceptionOrNull().let { it is ApiError && it.status == 401 })
     }
 
+    /** A real PNG of a few kilobytes that unfolds to [side] times [side] dots. */
+    fun hugePicture(side: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream(); val data = java.io.DataOutputStream(out)
+        fun part(kind: String, bytes: ByteArray) { data.writeInt(bytes.size); val all = kind.toByteArray() + bytes; data.write(all); data.writeInt(java.util.zip.CRC32().apply { update(all) }.value.toInt()) }
+        data.write(byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 13, 10, 26, 10))
+        part("IHDR", java.nio.ByteBuffer.allocate(13).putInt(side).putInt(side).put(1).put(0).put(0).put(0).put(0).array())
+        val packed = java.io.ByteArrayOutputStream(); java.util.zip.DeflaterOutputStream(packed).use { z -> val row = ByteArray(1 + (side + 7) / 8); repeat(side) { z.write(row) } }
+        part("IDAT", packed.toByteArray()); part("IEND", ByteArray(0))
+        return out.toByteArray()
+    }
+    /** Messages from someone who wrote their own program: nothing in them may crash, freeze or mislead the app. Each one gets a group of its own. */
+    suspend fun hostile(half: Int) {
+        val l = phone("check-h$half-luka", "luka"); val a = phone("check-h$half-ana", "ana")
+        l.app.start(); a.app.start(); l.see("Home"); a.see("Home")
+        l.until("keys") { l.app.vaultState == Vault.State.READY }; a.until("keys") { a.app.vaultState == Vault.State.READY }
+        a.app.vault!!.backUp("482915", true)
+        val me = l.app.me.id
+        val mine = Regex("\"([A-Za-z0-9+/=]{100,})\":\"([A-Za-z0-9+/=]{100,})\"").findAll(l.device.load("keys-$me")!!.decodeToString()).associate { it.groupValues[1] to it.groupValues[2] }
+        fun words(text: String) = kotlinx.serialization.json.JsonPrimitive(text).toString()
+        l.device.nextPhotos = listOf(File(site, "media/_original.jpg")); val photo = l.device.pickPhotos(1).single().bytes
+
+        /** Locks whatever is in [raw], also when it isn't a message at all. */
+        suspend fun send(name: String, raw: String, files: List<ByteArray> = emptyList()): Long {
+            val chat = Regex("\"id\":(\\d+)").find(l.app.api.send("/groups", emptyList(), listOf("title" to name, "members[]" to a.app.me.id), emptyList()))!!.groupValues[1].toLong()
+            runCatching { a.app.api.post<Answer>("/chats/$chat/accept") }
+            val to = l.app.vault!!.recipients(chat).first!!
+            val from = to.first { it.user_id == me }
+            val key = Seal.random(32); val iv = Seal.random(12)
+            val text = Seal.lock(key, iv, raw.encodeToByteArray(), "emchat2:$chat:$me:${from.id}".encodeToByteArray())
+            val keys = to.joinToString(",") { val i = Seal.random(12); "\"${it.id}\":\"${Seal.b64u(i)}.${Seal.b64u(Seal.lock(Seal.shared(mine.getValue(from.public_key), it.public_key, "emchat-e2e2:$chat", "${from.id}:${it.id}"), i, key))}\"" }
+            val body = "e2e2:" + Seal.b64u("{\"s\":${from.id},\"w\":{$keys},\"iv\":\"${Seal.b64u(iv)}\",\"ct\":\"${Seal.b64u(text)}\"}".encodeToByteArray())
+            l.app.api.post<Answer>("/chats/$chat/messages", "body" to body, files = files.map { social.emchat.Upload("files[]", "encrypted.bin", "application/octet-stream", it) })
+            return chat
+        }
+        fun text(t: String) = "{\"v\":2,\"t\":${words(t)},\"a\":[]}"
+
+        /** A file as the sender describes it, which doesn't have to be true. */
+        fun file(bytes: ByteArray, name: String, mime: String, w: String = "0", h: String = "0", s: String = "${bytes.size}") = l.app.vault!!.lockFile(name, mime, bytes, 0, 0).let { (info, locked) ->
+            "{\"k\":\"${info.k}\",\"iv\":\"${info.iv}\",\"n\":${words(name)},\"m\":${words(mime)},\"s\":$s,\"w\":$w,\"h\":$h}" to locked
+        }
+        suspend fun files(name: String, vararg all: Pair<String, ByteArray>) = send(name, "{\"v\":2,\"t\":\"\",\"a\":[${all.joinToString(",") { it.first }}]}", all.map { it.second })
+
+        val chats = linkedMapOf<String, suspend () -> Long>(
+            "Long text" to { send("Long text", text("a".repeat(32_000))) },
+            "Empty lines" to { send("Empty lines", text("a" + "\n".repeat(16_000) + "b")) },
+            "Many links" to { send("Many links", text("http://a.co ".repeat(2_700))) },
+            "Many names" to { send("Many names", text("@a ".repeat(10_900))) },
+            "Stacked accents" to { send("Stacked accents", text("Z" + "\u0335\u0321\u0489".repeat(5_300))) },
+            "Half letters" to { send("Half letters", "{\"v\":2,\"t\":\"" + "\\ud83d".repeat(5_000) + "\",\"a\":[]}") },
+            "Turned text" to { send("Turned text", text("\u202E\u2066\u2067".repeat(3_000) + "abc")) },
+            "Not a message" to { send("Not a message", "{\"v\":\"x\",\"t\":{\"a\":1},\"a\":\"no\"}") },
+            "Nested" to { send("Nested", "{\"v\":2,\"t\":\"nested\",\"x\":" + "[".repeat(16_000) + "]".repeat(16_000) + "}") },
+            "Nested files" to { send("Nested files", "{\"v\":2,\"t\":\"nested\",\"a\":" + "[".repeat(16_000) + "]".repeat(16_000) + "}") },
+            "Odd sizes" to { files("Odd sizes", file(photo, "a.jpg", "image/jpeg", "1", "2147483647", "-5"), file(photo, "b.jpg", "image/jpeg", "-2147483648", "3"), file(photo, "c.jpg", "image/jpeg", "2147483647", "1", "9223372036854775807")) },
+            "Too big numbers" to { files("Too big numbers", file(photo, "a.jpg", "image/jpeg", "99999999999999999999", "1e9")) },
+            "No pictures" to { files("No pictures", file(ByteArray(3_000) { it.toByte() }, "a.png", "image/png"), file(ByteArray(12), "b.jpg", "image/jpeg"), file("<svg xmlns='http://www.w3.org/2000/svg'/>".toByteArray(), "c.svg", "image/svg+xml"), file("<h1>Not a photo</h1>".toByteArray(), "d.jpg", "text/html")) },
+            "Huge picture" to { files("Huge picture", file(hugePicture(20_000), "holiday.png", "image/png", "1200", "900")) },
+            "File names" to { files("File names", file(photo, "../../../../evil.apk", "application/vnd.android.package-archive"), file(photo, "holiday\u202Egpj.apk", "application/octet-stream"), file(photo, "n".repeat(3_000) + ".txt", "text/plain"), file(photo, "two\nlines\u0000.txt", "text/plain"), file(photo, "..", "text/plain"), file(photo, "", "")) },
+            "Files that aren't there" to { send("Files that aren't there", "{\"v\":2,\"t\":\"\",\"a\":[" + List(140) { file(ByteArray(0), "x", "image/png").first }.joinToString(",") + "]}", listOf(ByteArray(64))) },
+        ).entries.filterIndexed { i, _ -> i % 2 == half }.associate { it.key to it.value() }
+
+        if (half == 0) {
+            // A member whose key is made up: right shape, but nobody can write to it
+            val m = phone("check-h-daniel", "daniel"); m.app.start(); m.see("Home"); m.until("keys") { m.app.vaultState == Vault.State.READY }
+            m.app.api.post<Answer>("/e2e/setup", "public_key" to java.util.Base64.getEncoder().encodeToString(Seal.unb64(m.app.vault!!.publicKey).copyOf(27) + ByteArray(64) { 7 })); m.close()
+            val g = Regex("\"id\":(\\d+)").find(l.app.api.send("/groups", emptyList(), listOf("title" to "Broken key", "members[]" to a.app.me.id, "members[]" to m.app.me.id), emptyList()))!!.groupValues[1].toLong()
+            runCatching { a.app.api.post<Answer>("/chats/$g/accept") }
+            l.app.nav.open(Page.ChatPage(g)); l.see("Broken key"); l.run(600); l.type("Still works"); l.tap("Send"); l.see("Still works"); l.run(1_200)
+            val room = l.app.nav.stack.last().bag["Room"] as Room
+            check("a broken key doesn't stop the group", room.waiting.isEmpty() && room.items.any { it.body.startsWith("e2e2:") })
+            a.app.nav.open(Page.ChatPage(g)); a.see("Still works"); check("the others can read it", true); a.app.nav.back(); l.app.nav.back()
+        }
+        a.close()
+        fun again() = Phone(DesktopDevice(server, File(data, "check-h$half-ana"), "en").apply { nextPhotos = emptyList() }, File(shots))
+        suspend fun tried(what: String, block: suspend () -> Unit) {
+            val from = System.currentTimeMillis()
+            val problem = try { block(); null } catch (e: Throwable) { e }
+            val took = System.currentTimeMillis() - from
+            println("     $what: $took ms" + if (problem != null) " ${problem.javaClass.simpleName} ${problem.message.orEmpty().take(160)}" else "")
+            check(what, problem == null && took < 9_000)
+        }
+        tried("the list of chats") { val p = again(); p.app.start(); p.see("Home"); p.until("keys") { p.app.vaultState == Vault.State.READY }; p.app.nav.open(Page.ChatsPage); p.run(1_200); p.shot("hostile-list"); p.close() }
+        for ((name, chat) in chats) tried(name) {
+            val p = again(); p.app.start(); p.see("Home"); p.until("keys") { p.app.vaultState == Vault.State.READY }
+            p.app.nav.open(Page.ChatPage(chat)); p.until("the message") { (p.app.nav.stack.last().bag["Room"] as? Room)?.let { r -> r.loaded && r.items.any { it.sender.id == me && it.kind != "system" && r.read[it.id] != null } } == true }
+            p.run(1_500); p.shot("hostile-" + name.lowercase().replace(' ', '-').replace("'", ""))
+            p.swipe(p.at(.5f, .4f), p.at(.5f, .7f)); p.app.nav.back(); p.run(500)
+            check("$name: back out of the chat", p.app.nav.stack.isEmpty()); p.close()
+        }
+        l.close()
+    }
+
     /** A group: add, rename, leave. With its own people, so it can run next to the other parts. */
     suspend fun groups() {
         val a = phone("check-daniel", "daniel"); val l = phone("check-egzon2", "egzon")
@@ -323,10 +441,10 @@ fun main(args: Array<String>) {
         suspend fun signIn(name: String) = phone(name, null).also { p -> p.tap("Sign in"); p.see("Email address"); p.type("daniel@example.test"); p.tap("Continue"); p.see("Check your email"); p.type(lastCode()); p.see("Chats"); p.until("locked") { p.app.vaultState == Vault.State.LOCKED } }
         suspend fun reads(p: Phone) = p.app.vault!!.prepare(listOf(old.last!!.body)).let { p.app.read(old.id, old.last!!.sender, old.last!!.body) } is Read.Clear
         suspend fun says(p: Phone, start: String) = p.until(start) { p.words().any { it.startsWith(start) } }
-        // no PIN yet: there is a field all the same, and it says what to do
-        val p = signIn("check-pin2"); p.tap("Chats"); p.see("Set a PIN in your browser first, then enter it here."); p.shot("pin-chats"); p.tap("Unlock your encrypted chats")
-        says(p, "Your account doesn't have a PIN yet."); p.see("Your PIN"); p.run(500); p.shot("pin-none")
-        p.type("482915"); p.tap("Unlock"); p.see("There is no PIN for your account yet."); p.run(300); p.shot("pin-none-error")
+        // no PIN yet: one can be chosen right there, and "I already have a PIN" asks the server again
+        val p = signIn("check-pin2"); p.tap("Chats"); p.see("Choose a PIN to use encrypted chats on this phone."); p.shot("pin-chats"); p.tap("Set a PIN for your chats")
+        p.see("New PIN"); p.see("Repeat PIN"); says(p, "Earlier messages can't be opened here."); p.run(500); p.shot("pin-none")
+        p.tap("I already have a PIN"); p.see("There is no PIN for your account yet."); p.run(300); p.shot("pin-none-error"); check("nothing changed by asking", p.app.vaultState == Vault.State.LOCKED)
         // set in the browser while this page is open
         web.app.vault!!.backUp("482915", false); says(p, "Enter the PIN you set on the website"); p.run(300); p.shot("pin-field"); check("the old message is gone", p.nodes("There is no PIN for your account yet.").isEmpty())
         p.type("111111"); p.tap("Unlock"); p.see("That PIN doesn't match any of your backups."); check("not before the right PIN", !reads(p))
@@ -338,6 +456,38 @@ fun main(args: Array<String>) {
         check("says so instead of promising", r.app.vaultState == Vault.State.LOCKED && r.nodes("Your chats are unlocked").isEmpty()); check("older messages open anyway", reads(r))
         web.app.vault!!.backUp("592915", true); r.type("592915"); r.tap("Unlock"); r.see("Your chats are end-to-end encrypted"); check("the new PIN covers everything", r.app.vault!!.publicKey == web.app.vault!!.publicKey && reads(r))
         r.app.nav.back(); r.app.signOut(); r.see("Create account"); check("nothing left after signing out", !r.app.hasPin && r.app.vaultState == Vault.State.OFFLINE)
+        // the first PIN, chosen on the new phone
+        web.app.vault!!.removeBackups(); val before = web.app.vault!!.publicKey
+        val n = signIn("check-pin5"); n.app.nav.open(Page.EncryptionPage); n.see("Repeat PIN"); n.type("735106", 0); n.type("735107", 1); n.tap("Set a PIN"); n.see("The two PINs don't match."); check("no key before the PIN is right", n.app.vaultState == Vault.State.LOCKED)
+        n.type("735106", 1); n.tap("Set a PIN"); n.see("Your chats are end-to-end encrypted"); n.run(300); n.shot("pin-first"); check("PIN saved with the new key", n.app.hasPin && n.app.vault!!.publicKey != before)
+        web.app.checkVault(); check("the other device asks for it", web.app.vaultState == Vault.State.LOCKED && web.app.hasPin)
+        web.app.unlock("735106"); check("and opens with it, earlier messages included", web.app.vaultState == Vault.State.READY && web.app.vault!!.publicKey == n.app.vault!!.publicKey && reads(web))
+    }
+
+    /** A lost phone is on the list of another device, and signing it out there really shuts it out. */
+    suspend fun devices() {
+        suspend fun signIn(p: Phone) { p.tap("Sign in"); p.see("Email address"); p.type("ana@example.test"); p.tap("Continue"); p.see("Check your email"); p.type(lastCode()); p.until("signed in", 15000) { p.app.stage == EmChat.Stage.IN }; p.run(900) }
+        val lost = phone("check-devices1", null); signIn(lost); check("the lost phone works", lost.app.api.get<social.emchat.ChatList>("/chats").chats.isNotEmpty())
+        val p = phone("check-devices2", "ana"); p.see("Home"); val app = p.app
+        suspend fun list() = app.api.get<Answer>("/devices").devices
+        app.nav.open(Page.SettingsPage); p.tap("Devices"); p.see("This device"); p.see("Other devices"); p.run(500); p.shot("devices")
+        val all = list(); val others = all.filter { !it.here }
+        check("this phone is marked", all.count { it.here } == 1 && all.first().here); check("every other device has its button", p.nodes("Sign out").size == others.size); check("browsers and phones are listed", others.any { it.name == "Safari on iPad" } && others.any { it.name == "EMChat app on Samsung SM-S911B" })
+        val old = lost.app.api.token
+        p.tap("Sign out", others.indexOfFirst { it.name == "EMChat app on Preview window" }); p.see("That device is signed out."); p.run(300); p.shot("devices-one-out")
+        check("gone from the list", list().size == all.size - 1 && p.nodes("Sign out").size == others.size - 1)
+        lost.until("signed out", 40000) { lost.app.stage == EmChat.Stage.SIGNED_OUT }; lost.see("You've been signed out on this device. Please sign in again."); lost.run(500); lost.shot("devices-lost-phone")
+        check("no sign-in left on the lost phone", lost.device.load("token") == null && lost.device.load("me") == null && lost.app.api.token.isEmpty() && lost.app.posts.isEmpty() && lost.app.opened.isEmpty())
+        val thief = social.emchat.Api(server, { "en" }) {}.apply { token = old }
+        listOf("/me", "/feed", "/chats", "/chats/1/messages", "/e2e/backup", "/devices").forEach { path -> check("the old sign-in opens $path", runCatching { thief.get<Answer>(path) }.exceptionOrNull().let { it is ApiError && it.status == 401 }) }
+        phone("check-devices1", null).let { again -> again.see("Create account"); check("still out after a restart", again.app.stage == EmChat.Stage.SIGNED_OUT); again.close() }
+        signIn(lost); check("the owner can sign in on it again", lost.app.stage == EmChat.Stage.IN)
+        p.tap("Sign out all other devices"); p.see("This phone stays signed in."); p.run(400); p.shot("devices-all-ask"); p.tap("Cancel"); p.gone("This phone stays signed in."); p.run(400); check("cancel changes nothing", list().size == all.size)
+        p.tap("Sign out all other devices"); p.see("This phone stays signed in."); p.run(400); p.tap("Sign out", p.nodes("Sign out").size - 1); p.see("All other devices are signed out."); p.see("No other devices are listed."); p.run(500); p.shot("devices-none")
+        check("only this phone is left", list().let { it.size == 1 && it.first().here } && app.stage == EmChat.Stage.IN)
+        lost.until("signed out", 40000) { lost.app.stage == EmChat.Stage.SIGNED_OUT }
+        app.nav.back(); p.run(600); app.api.offline = true; p.tap("Devices"); p.see("Couldn't load this"); app.api.offline = false; p.tap("Try again"); p.see("This device"); check("loads after a lost connection", p.nodes("Couldn't load this").isEmpty())
+        p.close(); lost.close()
     }
 
     /** Known answers, so the building blocks can't drift from the website's. */
@@ -356,8 +506,47 @@ fun main(args: Array<String>) {
         check("security code", Regex("(\\d{5} ){5}\\d{5}").matches(Seal.fingerprint(a.public)))
     }
 
+    /** Names, texts, pictures and answers that come from somebody else. */
+    fun careful() {
+        val names = mapOf(
+            "../../../../evil.apk" to "evil.apk", "..\\..\\evil.bat" to "evil.bat", "/etc/hosts" to "hosts", ".." to "", "." to "", "" to "", "a/.." to "", " .hidden " to "hidden",
+            "holiday\u202Egpj.apk" to "holidaygpj.apk", "two\nlines\u0000.txt" to "twolines.txt", "a:b*c?.txt" to "a_b_c_.txt", "Plan for Friday.pdf" to "Plan for Friday.pdf",
+            "Скопје 2026.jpg" to "Скопје 2026.jpg", "\uD83D\uDE00.png" to "\uD83D\uDE00.png", "x".repeat(3_000) + ".txt" to "x".repeat(96) + ".txt", "y".repeat(300) to "y".repeat(100),
+        )
+        names.forEach { (from, to) -> val got = social.emchat.cleanName(from); check("name ${to.take(20)}: ${got.take(40)}", got == to) }
+        check("cleaning twice changes nothing", names.keys.all { social.emchat.cleanName(it).let { once -> social.emchat.cleanName(once) == once } })
+        val dice = java.util.Random(7); val odd = "../\\:\u202E\u0000\n. a\uD83D\uDE00\u200B\"é"
+        check("no name gets out", (1..20_000).all { val made = social.emchat.cleanName(String(CharArray(dice.nextInt(140)) { odd[dice.nextInt(odd.length)] })); made.length <= 100 && made.none { it in "/\\:\u202E\u0000\n\"\u200B" } && !made.startsWith(".") && !made.endsWith(".") })
+
+        val usual = "Hello\n\nhow are you? \uD83D\uDE00 https://emchat.social"
+        check("ordinary messages stay as they are", social.emchat.readable(usual) == usual && "z".repeat(4_000).let { social.emchat.readable(it) == it })
+        check("long ones end", social.emchat.readable("a".repeat(32_000)).length == 8_001 && social.emchat.readable("a" + "\n".repeat(16_000) + "b") == "a…" && social.emchat.readable("1\n".repeat(5_000)).count { it == '\n' } < 400)
+        check("half letters are replaced", social.emchat.readable("\uD83D\uD83D!") == "\uFFFD\uFFFD!" && "ab\uD83D\uDE00".cut(3) == "ab")
+
+        val pictures = File(site, "media").walk().filter { it.isFile && it.extension.lowercase() in setOf("jpg", "jpeg", "png", "webp", "gif") }.toList()
+        val wrong = pictures.filter { f -> val bytes = f.readBytes(); val real = org.jetbrains.skia.Image.makeFromEncoded(bytes); social.emchat.pictureSize(bytes) != (real.width to real.height) || !social.emchat.isPicture(bytes) }
+        check("sizes of ${pictures.size} real pictures (${pictures.map { it.extension }.distinct()}) ${wrong.map { it.name }.take(3)}", pictures.isNotEmpty() && wrong.isEmpty())
+        val drawn = java.awt.image.BufferedImage(321, 123, java.awt.image.BufferedImage.TYPE_INT_RGB)
+        listOf("png", "jpg", "gif").forEach { kind -> val out = java.io.ByteArrayOutputStream(); javax.imageio.ImageIO.write(drawn, kind, out); check("size of a $kind", social.emchat.pictureSize(out.toByteArray()) == 321 to 123) }
+        org.jetbrains.skia.Image.makeFromEncoded(File(site, "media/_original.jpg").readBytes()).let { whole ->
+            listOf(100, 60).forEach { quality -> val made = whole.encodeToData(org.jetbrains.skia.EncodedImageFormat.WEBP, quality)!!.bytes; check("size of a webp $quality", social.emchat.pictureSize(made) == whole.width to whole.height) }
+        }
+        check("far too large", !social.emchat.isPicture(hugePicture(20_000)) && social.emchat.isPicture(hugePicture(5_000)))
+        check("not a picture", listOf(ByteArray(0), ByteArray(12), ByteArray(3_000) { it.toByte() }, "<svg xmlns='http://www.w3.org/2000/svg'/>".toByteArray(), "GIF89a".toByteArray()).none { social.emchat.isPicture(it) })
+        val start = File(site, "media/_original.jpg").readBytes().copyOf(4_000)
+        check("broken pictures never crash", (1..30_000).all { val cut = start.copyOf(dice.nextInt(4_000)); repeat(6) { if (cut.isNotEmpty()) cut[dice.nextInt(cut.size)] = dice.nextInt().toByte() }; runCatching { social.emchat.isPicture(cut) }.isSuccess })
+
+        // A server that points somewhere else: the sign-in token must not go there
+        var stolen: String? = null; var asked = false
+        val other = com.sun.net.httpserver.HttpServer.create(java.net.InetSocketAddress("127.0.0.1", 0), 0).apply { createContext("/") { x -> asked = true; stolen = x.requestHeaders.getFirst("X-EMChat-Token"); x.sendResponseHeaders(200, 2); x.responseBody.use { it.write("{}".toByteArray()) } }; start() }
+        val first = com.sun.net.httpserver.HttpServer.create(java.net.InetSocketAddress("127.0.0.1", 0), 0).apply { createContext("/") { x -> x.responseHeaders.add("Location", "http://localhost:${other.address.port}/"); x.sendResponseHeaders(302, -1); x.close() }; start() }
+        val reply = runBlocking { social.emchat.Net().send("http://127.0.0.1:${first.address.port}/api/me", emptyList(), listOf("X-EMChat-Token" to "secret"), null, emptyList()) }
+        check("the sign-in token stays with EMChat (${reply.status}, $stolen)", reply.status == 302 && !asked)
+        first.stop(0); other.stop(0)
+    }
+
     val problem = runBlocking(Dispatchers.Main) {
-        runCatching { when (part) { "posts" -> posts(); "talk" -> talk(); "old" -> old(); "chats" -> chats(); "groups" -> groups(); "signup" -> signup(); "ping" -> ping(); "web1" -> web(false); "web2" -> web(true); "blocks" -> blocks(); "pin" -> pin() } }.exceptionOrNull()
+        runCatching { when (part) { "requests" -> requests(); "posts" -> posts(); "talk" -> talk(); "old" -> old(); "chats" -> chats(); "groups" -> groups(); "hostile1" -> hostile(0); "hostile2" -> hostile(1); "signup" -> signup(); "ping" -> ping(); "web1" -> web(false); "web2" -> web(true); "blocks" -> blocks(); "careful" -> careful(); "pin" -> pin(); "devices" -> devices() } }.exceptionOrNull()
     }
     if (problem != null) { bad++; println("STOPPED $part: ${problem.message ?: problem}"); if (problem !is IllegalStateException) problem.printStackTrace(System.out) }
     println("$part: $good passed, $bad failed")

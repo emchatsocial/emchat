@@ -16,6 +16,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.view.HapticFeedbackConstants
+import android.webkit.MimeTypeMap
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.ActivityResultLauncher
@@ -35,6 +36,7 @@ import kotlinx.coroutines.withContext
 import social.emchat.Device
 import social.emchat.Feel
 import social.emchat.Picked
+import social.emchat.cleanName
 import java.io.ByteArrayOutputStream
 import java.util.Locale
 import kotlin.coroutines.resume
@@ -130,6 +132,14 @@ class AndroidDevice(private val context: Context, override val server: String) :
     override fun copy(text: String) = context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("EMChat", text))
 
     override suspend fun keep(name: String, mime: String, bytes: ByteArray): Boolean {
+        // The sender chooses the name and says what kind of file it is. A name with folders in it would end up outside of
+        // EMChat's own, so only a clean name is used, and the phone works out the kind from the ending everybody can see.
+        val clean = cleanName(name).ifEmpty { "file" }
+        return if (mime.startsWith("image/")) store(clean, mime, bytes)
+        else store(clean, MimeTypeMap.getSingleton().getMimeTypeFromExtension(clean.substringAfterLast('.', "").lowercase()) ?: "application/octet-stream", bytes)
+    }
+
+    private suspend fun store(name: String, mime: String, bytes: ByteArray): Boolean {
         val files = context.contentResolver
         if (Build.VERSION.SDK_INT < 29) {
             val uri = ask(ActivityResultContracts.CreateDocument(mime), name) ?: return false

@@ -93,6 +93,9 @@ $get('/privacy', ApiController::class, 'privacy');
 $post('/privacy', SettingsController::class, 'updatePrivacy');
 $post('/profile', SettingsController::class, 'updateProfile');
 $post('/profile/remove-photo', SettingsController::class, 'removeAvatar');
+$get('/devices', ApiController::class, 'devices');
+$post('/devices/logout-others', SettingsController::class, 'logoutOthers');
+$post('/devices/{id:[wa]\d+}/logout', SettingsController::class, 'logoutDevice');
 $post('/account/export', SettingsController::class, 'exportData');
 $post('/account/delete', SettingsController::class, 'deleteAccount');
 

@@ -25,10 +25,10 @@ $wave = static fn (string $class): string => '<div class="px-wave ' . $class . '
     <div class="px-moon" aria-hidden="true"><img src="/assets/img/home-moon.webp" alt="" width="480" height="480"></div>
     <?= $view->renderPartial('partials/get_app') ?>
     <ul class="px-os">
-      <?php foreach (['android' => ['os-android', 'Android'], 'windows' => ['os-windows', 'Windows'], 'mac' => ['os-apple', t('Mac and iPhone')], 'linux' => ['os-linux', 'Linux']] as $row => [$ic, $name]): ?><li><a href="<?= e(url('/download')) ?>#<?= $row ?>" aria-label="<?= t('EMChat for {0}', [$name]) ?>" title="<?= $name ?>"><?= icon($ic, '', 25) ?></a></li><?php endforeach; ?>
+      <?php foreach (['android' => ['os-android', 'Android'], 'windows' => ['os-windows', 'Windows'], 'mac' => ['os-apple', t('Mac and iPhone')], 'linux' => ['os-linux', 'Linux']] as $row => [$ic, $name]): ?><li><a href="<?= e(url('/download/' . $row)) ?>" aria-label="<?= t('EMChat for {0}', [$name]) ?>" title="<?= $name ?>"><?= icon($ic, '', 25) ?></a></li><?php endforeach; ?>
     </ul>
     <ul class="px-facts">
-      <li><?= icon('globe', '', 21) ?> <a href="<?= $proof('/about') ?>#based"><?= t('Built in North Macedonia') ?></a></li>
+      <li><?= icon('globe', '', 21) ?> <a href="<?= $proof('/about/based') ?>"><?= t('Built in North Macedonia') ?></a></li>
       <li><?= icon('lock', '', 21) ?> <?= t('End-to-end encrypted messages and groups') ?></li>
       <li><?= icon('code', '', 21) ?> <a href="<?= e($gh) ?>" rel="noopener" target="_blank"><?= t('Publicly available source code') ?></a></li>
     </ul>
@@ -44,17 +44,17 @@ $wave = static fn (string $class): string => '<div class="px-wave ' . $class . '
     <p><?= t('The links below lead to the {0}source code</a> and policies that support each statement.', ['<a href="' . e($gh) . '" rel="noopener" target="_blank">']) ?></p>
   </header>
   <div class="px-specs">
-    <div data-rise><?= $noId ?><h3><?= t('No identity documents') ?></h3><p><?= t('{0}We never ask for an ID, a selfie or a date of birth</a>, whether at registration, at any later time or for any feature.', ['<a href="' . $proof('/transparency') . '#signing-up">']) ?></p></div>
+    <div data-rise><?= $noId ?><h3><?= t('No identity documents') ?></h3><p><?= t('{0}We never ask for an ID, a selfie or a date of birth</a>, whether at registration, at any later time or for any feature.', ['<a href="' . $proof('/transparency/signing-up') . '">']) ?></p></div>
     <div data-rise><?= $noPhone ?><h3><?= t('No phone number required') ?></h3><p><?= t('Our {0}database has no field for one</a>, so members cannot be found by phone number.', ['<a href="' . e($gh) . '/blob/HEAD/database/schema.sql" rel="noopener" target="_blank">']) ?></p></div>
-    <div data-rise><?= icon('mail', '', 22) ?><h3><?= t('Passwordless sign-in') ?></h3><p><?= t('Members sign in with a single-use link sent by email, which {0}expires after 15 minutes</a>.', ['<a href="' . $proof('/privacy') . '#retention">']) ?></p></div>
-    <div data-rise><?= $noAi ?><h3><?= t('No AI processing of messages') ?></h3><p><?= t('Messages are {0}not scanned</a> and are never used to train AI models.', ['<a href="' . $proof('/transparency') . '#data">']) ?></p></div>
-    <div data-rise><?= icon('ban', '', 22) ?><h3><?= t('No advertising or data sales') ?></h3><p><?= t('We {0}do not display ads or sell personal data</a>. The only product we advertise is EMChat itself, on Google.', ['<a href="' . $proof('/privacy') . '#not-do">']) ?></p></div>
-    <div data-rise><?= icon('user', '', 22) ?><h3><?= t('Independently operated') ?></h3><p><?= t('{0}Egzon Mehmedi</a>, who founded EMChat in 2026, develops and operates the service from North Macedonia.', ['<a href="' . $proof('/about') . '#based">']) ?></p></div>
-    <div data-rise><span class="px-pill"><?= t('On by default') ?></span><?= icon('users', '', 22) ?><h3><?= t('Encrypted group chats') ?></h3><p><?= t('Group messages, photos, videos and files are {0}encrypted on your device</a> before they are sent.', ['<a href="' . $proof('/transparency') . '#encryption">']) ?></p></div>
-    <div data-rise><?= icon('camera', '', 22) ?><h3><?= t('Photo metadata removed') ?></h3><p><?= t('In chats, {0}location and camera details are removed</a> in your browser before a photo is encrypted.', ['<a href="' . $proof('/privacy') . '#photos">']) ?></p></div>
-    <div data-rise><?= icon('code', '', 22) ?><h3><?= t('Public source code') ?></h3><p><?= t('The code is {0}published on GitHub</a> and may be {1}self-hosted</a> for personal use.', ['<a href="' . e($gh) . '" rel="noopener" target="_blank">', '<a href="' . $proof('/transparency') . '#source">']) ?></p></div>
+    <div data-rise><?= icon('mail', '', 22) ?><h3><?= t('Passwordless sign-in') ?></h3><p><?= t('Members sign in with a single-use link sent by email, which {0}expires after 15 minutes</a>.', ['<a href="' . $proof('/privacy/retention') . '">']) ?></p></div>
+    <div data-rise><?= $noAi ?><h3><?= t('No AI processing of messages') ?></h3><p><?= t('Messages are {0}not scanned</a> and are never used to train AI models.', ['<a href="' . $proof('/transparency/data') . '">']) ?></p></div>
+    <div data-rise><?= icon('ban', '', 22) ?><h3><?= t('No advertising or data sales') ?></h3><p><?= t('We {0}do not display ads or sell personal data</a>. The only product we advertise is EMChat itself, on Google.', ['<a href="' . $proof('/privacy/not-do') . '">']) ?></p></div>
+    <div data-rise><?= icon('user', '', 22) ?><h3><?= t('Independently operated') ?></h3><p><?= t('{0}Egzon Mehmedi</a>, who founded EMChat in 2026, develops and operates the service from North Macedonia.', ['<a href="' . $proof('/about/based') . '">']) ?></p></div>
+    <div data-rise><span class="px-pill"><?= t('On by default') ?></span><?= icon('users', '', 22) ?><h3><?= t('Encrypted group chats') ?></h3><p><?= t('Group messages, photos, videos and files are {0}encrypted on your device</a> before they are sent.', ['<a href="' . $proof('/transparency/encryption') . '">']) ?></p></div>
+    <div data-rise><?= icon('camera', '', 22) ?><h3><?= t('Photo metadata removed') ?></h3><p><?= t('In chats, {0}location and camera details are removed</a> in your browser before a photo is encrypted.', ['<a href="' . $proof('/privacy/photos') . '">']) ?></p></div>
+    <div data-rise><?= icon('code', '', 22) ?><h3><?= t('Public source code') ?></h3><p><?= t('The code is {0}published on GitHub</a> and may be {1}self-hosted</a> for personal use.', ['<a href="' . e($gh) . '" rel="noopener" target="_blank">', '<a href="' . $proof('/transparency/source') . '">']) ?></p></div>
     <div data-rise><?= $window ?><h3><?= t('No installation required') ?></h3><p><?= t('EMChat runs in the browser and does not require an app store, Google or Apple account.') ?></p></div>
-    <div data-rise><?= icon('file', '', 22) ?><h3><?= t('Concise terms of service') ?></h3><p><?= t('Our {0}terms consist of eight sections</a>. {1}You retain ownership of your content</a>, and there is no arbitration clause.', ['<a href="' . $proof('/terms') . '">', '<a href="' . $proof('/terms') . '#content">']) ?></p></div>
+    <div data-rise><?= icon('file', '', 22) ?><h3><?= t('Concise terms of service') ?></h3><p><?= t('Our {0}terms consist of eight sections</a>. {1}You retain ownership of your content</a>, and there is no arbitration clause.', ['<a href="' . $proof('/terms') . '">', '<a href="' . $proof('/terms/content') . '">']) ?></p></div>
     <div data-rise><?= icon('pencil', '', 22) ?><h3><?= t('Lightweight application') ?></h3><p><?= t('EMChat uses about 30 KB of {0}its own JavaScript</a> and no third-party framework.', ['<a href="' . e($gh) . '/tree/HEAD/public/assets/js" rel="noopener" target="_blank">']) ?></p></div>
   </div>
 
@@ -215,4 +215,4 @@ $wave = static fn (string $class): string => '<div class="px-wave ' . $class . '
 </section>
 </div>
 <script defer src="/assets/js/home.js?v=12"></script>
-<script defer src="/assets/js/install.js?v=1"></script>
+<script defer src="/assets/js/install.js?v=2"></script>

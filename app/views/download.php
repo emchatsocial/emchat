@@ -48,4 +48,4 @@ if (isset($rows[$this_one])) {
     <p class="dl__pin"><?= icon('key', '', 20) ?><span><?= t('Already a member? Set a backup PIN under Settings &rarr; Encryption first, so that your encrypted chats also open on the new device.') ?></span></p>
   </section>
 </div>
-<script defer src="/assets/js/install.js?v=1"></script>
+<script defer src="/assets/js/install.js?v=2"></script>

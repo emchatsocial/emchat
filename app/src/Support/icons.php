@@ -59,6 +59,8 @@ $GLOBALS['EMCHAT_ICONS'] = [
     'arrow-right'=> '<path d="M4 12h16M14 6l6 6-6 6"/>',
     'download'  => '<path d="M12 3v12M7 11l5 5 5-5M5 20h14"/>',
     'lock'     => '<rect x="4.5" y="10.5" width="15" height="11" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/>',
+    'phone'    => '<rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><path d="M10.8 18.4h2.4"/>',
+    'laptop'   => '<rect x="4.5" y="4.5" width="15" height="11" rx="2"/><path d="M2.5 19.5h19"/>',
     'globe'    => '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 4 6 4 9s-1.5 6.4-4 9c-2.5-2.6-4-6-4-9s1.5-6.4 4-9Z"/>',
     'copy'     => '<rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M15 5.5A2.5 2.5 0 0 0 12.5 3h-7A2.5 2.5 0 0 0 3 5.5v7A2.5 2.5 0 0 0 5.5 15"/>',
     'ban'      => '<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>',

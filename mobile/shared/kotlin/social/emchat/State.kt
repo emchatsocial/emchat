@@ -26,7 +26,7 @@ class EmChat(val device: Device) {
     enum class Stage { STARTING, SIGNED_OUT, PIN, IN }
 
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    val api = Api(device.server, { Words.language }, ::forget)
+    val api = Api(device.server, { Words.language }, ::putOut)
     val nav = Nav()
 
     var stage by mutableStateOf(Stage.STARTING)
@@ -142,6 +142,18 @@ class EmChat(val device: Device) {
         if (keys.state != Vault.State.READY) throw ApiError(T("The PIN is right, but it only opens older messages. On the device where you read your newest messages, go to Settings, Encryption, and change the PIN. Then enter the new one here."), 0)
     }
 
+    /** The first PIN of a member who never had one, on a phone without their key: makes a new key and locks a backup of it. */
+    suspend fun firstPin(pin: String) {
+        val keys = vault ?: throw ApiError(T("No connection. Check your internet and try again."), 0)
+        keys.start()
+        vaultChanged()
+        if (keys.hasBackup) return unlock(pin) // set in a browser in the meantime
+        if (keys.state == Vault.State.LOCKED) keys.startFresh() // not a second time when only saving the PIN had failed
+        keys.backUp(pin, replace = false)
+        vaultChanged()
+        unlocks++
+    }
+
     fun vaultChanged() {
         vaultState = vault?.state ?: Vault.State.OFFLINE
         hasPin = vault?.hasBackup == true
@@ -158,6 +170,13 @@ class EmChat(val device: Device) {
             runCatching { api.token = old; api.post<Answer>("/auth/logout") }
             forget()
         }
+    }
+
+    /** The server no longer knows this device: it was signed out from another one, or not used for a long time. */
+    private fun putOut() {
+        if (api.token.isEmpty()) return
+        forget()
+        say(T("You've been signed out on this device. Please sign in again."))
     }
 
     /** Encryption keys stay on the device, so older messages open again after signing back in. */
@@ -261,6 +280,7 @@ sealed interface Page {
     data class PostPage(val id: Long, val reply: Boolean = false) : Page
     data class ProfilePage(val username: String) : Page
     data class PeoplePage(val title: String, val path: String) : Page
+    data class RequestsPage(val alerts: social.emchat.ui.AlertState) : Page
     data class ChatPage(val id: Long, val title: String = "", val photo: String = "", val person: Person? = null) : Page
     data object ChatsPage : Page
     data object NewChatPage : Page
@@ -270,6 +290,7 @@ sealed interface Page {
     data object PrivacyPage : Page
     data object LookPage : Page
     data object EncryptionPage : Page
+    data object DevicesPage : Page
     data object AccountPage : Page
 
     /** Comes up from the bottom instead of from the side. */

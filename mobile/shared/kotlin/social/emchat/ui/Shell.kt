@@ -283,7 +283,7 @@ private fun Bubble(up: Boolean, middle: Dp, faces: Boolean) {
     if (app.news.isNotEmpty()) kept[0] = app.news
     if (size < .02f) return
     fun count(vararg types: String) = kept[0].count { it.type in types }
-    val kinds = listOf(Icons.heartOn to count("like"), Icons.chatOn to count("comment", "mention"), Icons.personOn to count("follow", "follow_request"), Icons.bellOn to count("removed")).filter { it.second > 0 }
+    val kinds = listOf(Icons.heartOn to count("like"), Icons.chatOn to count("comment", "mention"), Icons.personOn to count("follow", "follow_request", "accepted"), Icons.bellOn to count("removed")).filter { it.second > 0 }
     val people = kept[0].filter { it.type != "removed" }.map { it.user }.distinctBy { it.id }.take(2)
     Box(
         Modifier.layout { it, _ -> val p = it.measure(Constraints()); layout(0, 0) { p.place(middle.roundToPx() - p.width / 2, -p.height - 5.dp.roundToPx()) } }
@@ -308,6 +308,7 @@ private fun Show(page: Page) {
         is Page.PostPage -> PostScreen(page.id, page.reply)
         is Page.ProfilePage -> ProfileScreen(page.username, tab = false)
         is Page.PeoplePage -> PeopleScreen(page.title, page.path)
+        is Page.RequestsPage -> RequestsScreen(page.alerts)
         is Page.ChatPage -> ChatScreen(page)
         Page.ChatsPage -> ChatsScreen()
         Page.NewChatPage -> NewChatScreen()
@@ -317,6 +318,7 @@ private fun Show(page: Page) {
         Page.PrivacyPage -> PrivacyScreen()
         Page.LookPage -> LookScreen()
         Page.EncryptionPage -> EncryptionScreen()
+        Page.DevicesPage -> DevicesScreen()
         Page.AccountPage -> AccountScreen()
         is Page.ComposePage -> ComposeScreen(page.replyTo, page.edit)
         is Page.ViewerPage -> ViewerScreen(page)

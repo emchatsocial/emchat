@@ -22,7 +22,8 @@ use App\Controllers\SitemapController;
 // Until a new member has chosen a PIN, only that step opens, plus signing out, their own data, our contact form and the public pages.
 E2EController::holdForPin([
     '/welcome/pin', '/x/e2e/', '/logout', '/auth/callback', '/language', '/settings/account', '/settings/account/', '/settings/contact',
-    '/about', '/privacy', '/terms', '/transparency', '/updates', '/contact', '/download', '/blog', '/blog/', '/sitemap.xml', '/robots.txt',
+    '/about', '/privacy', '/terms', '/transparency', '/updates', '/contact', '/download', '/blog', '/sitemap.xml', '/robots.txt',
+    '/about/', '/privacy/', '/terms/', '/transparency/', '/download/', '/blog/',
 ]);
 
 $router->get('/', fn () => (new HomeController())->index());
@@ -33,6 +34,12 @@ $router->get('/transparency', fn () => (new HomeController())->transparency());
 $router->get('/updates', fn () => (new HomeController())->updates());
 $router->get('/contact', fn () => (new HomeController())->contact());
 $router->get('/download', fn () => (new HomeController())->download());
+// A part of a page has an address of its own: /privacy/cookies is /privacy, opened at "cookies" (layouts/marketing.php, app.js).
+$router->get('/about/{part:based}', fn () => (new HomeController())->about());
+$router->get('/privacy/{part:not-do|crypto|photos|cookies|providers|retention}', fn () => (new HomeController())->privacyPolicy());
+$router->get('/terms/{part:content}', fn () => (new HomeController())->terms());
+$router->get('/transparency/{part:data|signing-up|encryption|crypto|source}', fn () => (new HomeController())->transparency());
+$router->get('/download/{part:android|iphone|windows|mac|linux}', fn () => (new HomeController())->download());
 $router->get('/blog', fn () => (new BlogController())->index());
 $router->get('/blog/{slug:[a-z0-9-]+}', fn ($p) => (new BlogController())->show($p));
 $router->post('/language', fn () => (new HomeController())->setLanguage());
@@ -61,6 +68,7 @@ $router->get('/explore', fn () => (new FeedController())->explore());
 // Posts
 $router->post('/posts', fn () => (new PostController())->store());
 $router->get('/p/{id:\d+}', fn ($p) => (new PostController())->show($p));
+$router->get('/p/{id:\d+}/reply', fn ($p) => (new PostController())->show($p)); // the same page, ready to answer
 $router->post('/p/{id:\d+}/edit', fn ($p) => (new PostController())->edit($p));
 $router->post('/p/{id:\d+}/delete', fn ($p) => (new PostController())->destroy($p));
 $router->post('/p/{id:\d+}/pin', fn ($p) => (new PostController())->pin($p));
@@ -105,6 +113,7 @@ $router->post('/messages/{cid:\d+}/m/{mid:\d+}/report', fn ($p) => (new MessageC
 
 // Notifications
 $router->get('/notifications', fn () => (new NotificationController())->index());
+$router->get('/notifications/requests', fn () => (new NotificationController())->requests());
 
 // Live badges
 $router->get('/x/pulse', fn () => (new PulseController())->pulse());
@@ -131,6 +140,9 @@ $router->get('/settings/privacy', fn () => (new SettingsController())->privacy()
 $router->post('/settings/privacy', fn () => (new SettingsController())->updatePrivacy());
 $router->get('/settings/account', fn () => (new SettingsController())->account());
 $router->get('/settings/encryption', fn () => (new SettingsController())->encryption());
+$router->get('/settings/devices', fn () => (new SettingsController())->devices());
+$router->post('/settings/devices/logout-others', fn () => (new SettingsController())->logoutOthers());
+$router->post('/settings/devices/{id:[wa]\d+}/logout', fn ($p) => (new SettingsController())->logoutDevice($p));
 $router->post('/settings/account/export', fn () => (new SettingsController())->exportData());
 $router->post('/settings/account/delete', fn () => (new SettingsController())->deleteAccount());
 

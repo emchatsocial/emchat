@@ -8,9 +8,9 @@
   /* An iPad says it is a Mac, but a Mac has no touch screen. */
   if (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) {
     var button = document.querySelector('[data-ipad]'), list = document.querySelector('.dl__list');
-    if (button) { button.querySelector('span').textContent = button.dataset.ipad; button.hash = 'iphone'; }
+    if (button) { button.querySelector('span').textContent = button.dataset.ipad; button.pathname = '/download/iphone'; }
     button = document.querySelector('.px-get [data-install]');
-    if (button) button.hash = 'iphone';
+    if (button) button.pathname = '/download/iphone';
     if (list) {
       list.querySelector('.is-this').classList.remove('is-this');
       list.prepend(list.querySelector('#iphone'));

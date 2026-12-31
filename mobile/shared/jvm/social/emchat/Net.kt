@@ -22,6 +22,9 @@ class Net {
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .writeTimeout(120, TimeUnit.SECONDS)
+        // The sign-in token goes to EMChat only, wherever an answer may point
+        .followRedirects(false)
+        .followSslRedirects(false)
         .build()
 
     /** Posts when there is a [form], otherwise only reads. Throws [NoConnection] when the server can't be reached. */

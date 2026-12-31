@@ -178,7 +178,7 @@ private val PIECES = Regex("https?://[^\\s<]+|(?<![a-zA-Z0-9_/])@([a-zA-Z0-9_]{1
 private fun rich(app: EmChat, text: String, accent: Color) = buildAnnotatedString {
     val style = TextLinkStyles(SpanStyle(accent, fontWeight = FontWeight.Medium))
     var from = 0
-    PIECES.findAll(text).forEach { m ->
+    PIECES.findAll(text).take(100).forEach { m -> // each link costs time: thousands of them would freeze the app
         append(text.substring(from, m.range.first))
         when {
             m.value.startsWith("@") -> pushLink(LinkAnnotation.Clickable(m.value, style) { app.nav.open(Page.ProfilePage(m.groupValues[1])) })

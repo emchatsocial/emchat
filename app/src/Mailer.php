@@ -13,8 +13,12 @@ final class Mailer
 
     public function __construct(private array $cfg, private string $storagePath) {}
 
-    public function send(string $toEmail, string $subject, string $html, string $text = ''): bool
+    /** Mails that can't be sent are kept in storage, unless $keep is false: sign-in links and codes never stay on the server. */
+    private bool $keep = true;
+
+    public function send(string $toEmail, string $subject, string $html, string $text = '', bool $keep = true): bool
     {
+        $this->keep = $keep;
         $text = $text !== '' ? $text : trim(html_entity_decode(strip_tags($html)));
         $driver = $this->cfg['driver'] ?? 'log';
 
@@ -32,7 +36,7 @@ final class Mailer
         if ($key === '') {
             $this->lastError = 'RESEND_API_KEY is not set.';
             error_log('EMChat mail: ' . $this->lastError);
-            return $this->sendLog($to, $subject, $html, $text);
+            return $this->keepCopy($to, $subject, $html, $text);
         }
 
         $fromEmail = $this->cfg['from_email'] ?? 'no-reply@localhost';
@@ -57,7 +61,7 @@ final class Mailer
         $this->lastError = 'Resend API returned HTTP ' . $status . ': ' . trim((string) $body);
         error_log('EMChat mail: ' . $this->lastError);
         // Keep a copy locally so nothing is silently lost.
-        $this->sendLog($to, $subject, $html, $text);
+        $this->keepCopy($to, $subject, $html, $text);
         return false;
     }
 
@@ -160,6 +164,11 @@ final class Mailer
             : '"' . str_replace('"', '', $name) . '"';
     }
 
+    private function keepCopy(string $to, string $subject, string $html, string $text): bool
+    {
+        return $this->keep && $this->sendLog($to, $subject, $html, $text);
+    }
+
     private function sendLog(string $to, string $subject, string $html, string $text): bool
     {
         $dir = $this->storagePath . '/mail';
@@ -197,7 +206,7 @@ final class Mailer
         $fp = @stream_socket_client("{$transport}:{$port}", $errno, $errstr, 20, STREAM_CLIENT_CONNECT, $ctx);
         if (!$fp) {
             error_log("EMChat SMTP connect failed: {$errstr} ({$errno})");
-            return $this->sendLog($to, $subject, $html, $text);
+            return $this->keepCopy($to, $subject, $html, $text);
         }
         stream_set_timeout($fp, 20);
 
@@ -251,7 +260,7 @@ final class Mailer
         } catch (\Throwable $ex) {
             @fclose($fp);
             error_log('EMChat SMTP error: ' . $ex->getMessage());
-            return $this->sendLog($to, $subject, $html, $text);
+            return $this->keepCopy($to, $subject, $html, $text);
         }
     }
 }

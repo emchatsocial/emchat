@@ -157,6 +157,30 @@ final class Tour: XCTestCase {
         see("Hello from the iPhone")
     }
 
+    /// The list of devices, and what a lost iPhone shows once its owner signed it out somewhere else.
+    func test2Devices() throws {
+        start(keep: true)
+        see("Ana Dimitrova")
+        tap("Profile")
+        tap("Settings")
+        see("Privacy and safety")
+        shot("settings")
+        tap("Devices")
+        see("This device")
+        see("EMChat app on Samsung")
+        Thread.sleep(forTimeInterval: 1)
+        shot("devices")
+        tap("Sign out")
+        see("No other devices are listed.")
+
+        XCTAssertEqual(try String(contentsOf: URL(string: "http://127.0.0.1:8131/_lost")!, encoding: .utf8), "signed out")
+        see("Create account", 40)
+        shot("devices-lost")
+        app.terminate()
+        start(keep: true)
+        see("Create account")
+    }
+
     func test3NewMember() throws {
         start()
         try signIn("newcomer@example.test", new: true)

@@ -290,6 +290,6 @@ final class AuthController extends Controller
             . '<p style="color:#888;font-size:13px">' . t('Or paste this URL into your browser:') . '<br><span style="word-break:break-all">' . e($link) . '</span></p>'
             . '<p style="color:#888;font-size:13px">' . t('If you didn\'t request this, you can safely ignore it.') . '</p></div>';
         $text = t('Sign in to {0}', [$app]) . "\n\n{$link}\n\n" . t('This link works once and expires in {0} minutes.', [$ttl]);
-        return App::mailer()->send($email, t('Your {0} sign-in link', [$app]), $html, $text);
+        return App::mailer()->send($email, t('Your {0} sign-in link', [$app]), $html, $text, false);
     }
 }

@@ -21,6 +21,8 @@ import kotlinx.coroutines.CancellationException
 class Net {
     private val http = HttpClient(Darwin) {
         expectSuccess = false
+        // The sign-in token goes to EMChat only, wherever an answer may point
+        followRedirects = false
         install(HttpTimeout) { connectTimeoutMillis = 15_000; socketTimeoutMillis = 60_000 }
         engine {
             configureSession {

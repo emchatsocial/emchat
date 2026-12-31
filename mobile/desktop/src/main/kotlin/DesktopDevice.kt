@@ -11,6 +11,7 @@ import kotlinx.coroutines.withContext
 import social.emchat.Device
 import social.emchat.Feel
 import social.emchat.Picked
+import social.emchat.cleanName
 import java.awt.Desktop
 import java.awt.FileDialog
 import java.awt.Frame
@@ -69,8 +70,9 @@ class DesktopDevice(override val server: String, private val folder: File, overr
 
     override suspend fun keep(name: String, mime: String, bytes: ByteArray): Boolean = withContext(Dispatchers.IO) {
         val to = File(folder, "saved").also { it.mkdirs() }
-        File(to, name.replace(Regex("[\\\\/:*?\"<>|]"), "_")).writeBytes(bytes)
-        kept.add(name)
+        val clean = cleanName(name).ifEmpty { "file" }
+        File(to, clean).writeBytes(bytes)
+        kept.add(clean)
         true
     }
 

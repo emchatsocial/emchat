@@ -19,7 +19,7 @@ final class Notification
         // Collapse duplicate like/follow/message spam: same actor+subject within a
         // day bumps the existing notification back to unread instead of piling up
         // a new row per like, follow, or message.
-        if (in_array($type, ['like', 'follow', 'message'], true)) {
+        if (in_array($type, ['like', 'follow', 'follow_request', 'accepted', 'message', 'mention'], true)) {
             $recent = $db->column(
                 'SELECT id FROM notifications WHERE user_id = ? AND actor_id = ? AND type = ?
                  AND (subject_id <=> ?) AND created_at > (NOW() - INTERVAL 1 DAY)',
@@ -38,6 +38,15 @@ final class Notification
         ]);
     }
 
+    /** A follow request was answered or taken back (without an actor: all of them). */
+    public static function dropRequest(int $userId, ?int $actorId = null): void
+    {
+        App::db()->run(
+            "DELETE FROM notifications WHERE user_id = ? AND type = 'follow_request'" . ($actorId === null ? '' : ' AND actor_id = ?'),
+            $actorId === null ? [$userId] : [$userId, $actorId]
+        );
+    }
+
     // Messages have their own number on Chats, so the bell and its list leave them out.
     public static function unreadCount(int $userId): int
     {
@@ -54,7 +63,7 @@ final class Notification
              WHERE n.user_id = ? AND n.read_at IS NULL AND n.type <> 'message' ORDER BY n.created_at DESC LIMIT 100",
             [$userId]
         );
-        $kinds = ['like' => 'likes', 'comment' => 'replies', 'mention' => 'replies', 'follow' => 'people', 'follow_request' => 'people'];
+        $kinds = ['like' => 'likes', 'comment' => 'replies', 'mention' => 'replies', 'follow' => 'people', 'follow_request' => 'people', 'accepted' => 'people'];
         $out = ['likes' => 0, 'replies' => 0, 'people' => 0, 'other' => 0, 'faces' => [], 'at' => 0];
         foreach ($rows as $r) {
             $out[$kinds[$r['type']] ?? 'other']++;
@@ -118,12 +127,24 @@ final class Notification
         App::db()->run('UPDATE notifications SET read_at = NOW() WHERE user_id = ? AND read_at IS NULL', [$userId]);
     }
 
+    /** Follow requests are not in here: they have their own place above the list (Social::pendingRequests). */
     public static function list(int $userId, int $limit = 40): array
     {
+        return self::rowsWhere("n.type NOT IN ('message', 'follow_request')", $userId, $limit);
+    }
+
+    /** The unread follow requests, which the app counts under its bell. */
+    public static function newRequests(int $userId): array
+    {
+        return self::rowsWhere("n.type = 'follow_request' AND n.read_at IS NULL", $userId, 99);
+    }
+
+    private static function rowsWhere(string $which, int $userId, int $limit): array
+    {
         return App::db()->all(
-            'SELECT n.*, u.username, u.display_name, u.avatar_path
+            "SELECT n.*, u.username, u.display_name, u.avatar_path
              FROM notifications n JOIN users u ON u.id = n.actor_id
-             WHERE n.user_id = ? AND n.type <> \'message\' ORDER BY n.id DESC LIMIT ?',
+             WHERE n.user_id = ? AND $which ORDER BY n.id DESC LIMIT ?",
             [$userId, $limit]
         );
     }

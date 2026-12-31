@@ -54,7 +54,7 @@ $js = static fn (string $text): string => json_encode(t($text), JSON_HEX_TAG | J
     var h = document.createElement('strong'); h.id = 'cookie-bar-title'; h.className = 'cookie-bar__title';
     h.textContent = <?= $js('We use cookies') ?>;
     var p = document.createElement('p');
-    p.innerHTML = <?= $js('We use cookies to analyse traffic and measure our advertising. Advertising cookies are only set if you accept them. See our <a href="/privacy#cookies">Privacy Policy</a>.') ?>;
+    p.innerHTML = <?= $js('We use cookies to analyse traffic and measure our advertising. Advertising cookies are only set if you accept them. See our <a href="/privacy/cookies">Privacy Policy</a>.') ?>;
     var row = document.createElement('div'); row.className = 'cookie-bar__btns';
     [[<?= $js('Decline') ?>, 'no'], [<?= $js('Accept') ?>, 'yes']].forEach(function (b) {
       var btn = document.createElement('button'); btn.type = 'button';
@@ -111,9 +111,9 @@ $js = static fn (string $text): string => json_encode(t($text), JSON_HEX_TAG | J
 
 <link rel="preload" href="/assets/fonts/Michroma.woff2?v=1" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/css/app.css?v=118" as="style">
-<link rel="stylesheet" href="/assets/css/app.css?v=118">
-<link rel="stylesheet" href="/assets/css/ui.css?v=17">
+<link rel="preload" href="/assets/css/app.css?v=119" as="style">
+<link rel="stylesheet" href="/assets/css/app.css?v=119">
+<link rel="stylesheet" href="/assets/css/ui.css?v=18">
 <script nonce="<?= e(csp_nonce()) ?>">
 (function(){var d=document.documentElement;try{var t=localStorage.getItem('emc-theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';d.dataset.theme=(t==='light'||t==='dark')?t:'dark';var z=localStorage.getItem('emc-size');if(z==='s'||z==='l')d.dataset.size=z;}catch(e){d.dataset.theme='dark';}
 try{d.classList.add('js');}catch(e){}})();
@@ -123,10 +123,10 @@ window.T=function(s,v){var w=window.EMC_WORDS,o=(w&&w[s])||s;return v?o.replace(
 window.DAY=function(d,o){var w=window.EMC_WORDS,n=w&&w.dates;if(!n)return d.toLocaleDateString('en',{month:'short',day:'numeric',year:o.year?'numeric':undefined,weekday:o.weekday?'long':undefined});return(o.weekday?n.days[(d.getDay()+6)%7]+', ':'')+d.getDate()+n.dot+' '+n.short[d.getMonth()]+(o.year?' '+d.getFullYear():'');};
 </script>
 <?php if (\App\Lang::current() !== 'en'): ?>
-<script src="/assets/js/lang/<?= e(\App\Lang::current()) ?>.js?v=5" defer></script>
+<script src="/assets/js/lang/<?= e(\App\Lang::current()) ?>.js?v=6" defer></script>
 <?php endif; ?>
 <?php if (!empty($m['jsonld'])): ?>
-<script type="application/ld+json"><?= str_replace('</', '<\/', $m['jsonld']) /* pre-encoded JSON; escape </ so user text (bio, post body, ...) can never close this tag early */ ?></script>
+<script type="application/ld+json"><?= str_replace('<', '\u003c', $m['jsonld']) /* pre-encoded JSON; no < at all, so user text (name, bio, ...) can never end or swallow this tag */ ?></script>
 <?php endif; ?>
 <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
 <?php $e2eUser = current_user(); if ($e2eUser && \App\Models\E2E::enabledFor($e2eUser)): ?>

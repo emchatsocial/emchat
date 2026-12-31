@@ -22,7 +22,7 @@
 </div>
 
 <h2 class="setnav__title"><?= t('Delete account') ?></h2>
-<form class="setlist setlist--form setdelete" method="post" action="<?= e(url('/settings/account/delete')) ?>" data-confirm-submit="Permanently delete your account? This can't be undone.">
+<form class="setlist setlist--form setdelete" method="post" action="<?= e(url('/settings/account/delete')) ?>" data-confirm-submit="<?= t('Permanently delete your account? This can\'t be undone.') ?>">
   <?= csrf_field() ?>
   <p><?= t('This permanently removes your profile, posts, photos, messages and connections. It can\'t be undone.') ?></p>
   <label class="field">

@@ -156,6 +156,10 @@ data class ChatMember(val user_id: Long, val username: String = "", val key: Pub
 @Serializable
 data class LockedBackup(val keyring: String, val salt: String, val iterations: Int)
 
+/** A browser or phone that is signed in to this account. The texts come from the server in the member's language. */
+@Serializable
+data class SignedIn(val id: String, val name: String = "", val last: String = "", val login: String = "", val phone: Boolean = false, val here: Boolean = false)
+
 /** One shape for every answer; each call only fills the parts it is about. */
 @Serializable
 data class Answer(
@@ -198,6 +202,7 @@ data class Answer(
     val discoverable: Boolean = false,
     val blocked: List<Person> = emptyList(),
     val muted: List<Person> = emptyList(),
+    val devices: List<SignedIn> = emptyList(),
 )
 
 @Serializable
@@ -213,7 +218,7 @@ data class MessagePage(
 )
 
 @Serializable
-data class AlertPage(val requests: List<Person> = emptyList(), val items: List<Alert> = emptyList())
+data class AlertPage(val requests: List<Person> = emptyList(), val requests_total: Int = 0, val items: List<Alert> = emptyList())
 
 @Serializable
 data class Pulse(val notifications: Int = 0, val messages: Int = 0, val requests: Int = 0)

@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -26,9 +29,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -323,13 +328,41 @@ class AlertState(private val app: EmChat) {
         refreshing = byHand
         app.go(quiet = true, onError = { error = it.message; refreshing = false }) {
             page = app.api.get<AlertPage>("/notifications", "read" to 1)
+            (answers.keys - sending).forEach(answers::remove)
             app.seen()
             refreshing = false
         }
     }
 
     fun follow(id: Long, follow: String) {
-        page = page?.let { p -> p.copy(items = p.items.map { if (it.user.id == id && it.follow != null) it.copy(follow = follow) else it }) }
+        page = page?.let { p ->
+            p.copy(
+                requests = p.requests.map { if (it.id == id) it.copy(follow = follow) else it },
+                items = p.items.map { if (it.user.id == id && it.follow != null) it.copy(follow = follow) else it },
+            )
+        }
+    }
+
+    /** Follow requests answered since they were loaded: "approve" or "deny". */
+    private val answers = mutableStateMapOf<Long, String>()
+    private val sending = HashSet<Long>()
+
+    /** The rows: who is waiting, and who was just let in and can be followed back. */
+    val requests get() = page?.requests.orEmpty().filter { answers[it.id] != "deny" }
+
+    /** How many are waiting. The server sends the newest 200, but counts all of them. */
+    val waiting get() = page?.let { p -> maxOf(p.requests_total, p.requests.size) - p.requests.count { it.id in answers } } ?: 0
+
+    fun waits(person: Person) = person.id !in answers
+
+    fun answer(person: Person, what: String) {
+        if (!waits(person)) return
+        answers[person.id] = what
+        sending += person.id
+        app.go(onError = { answers.remove(person.id); sending -= person.id }) {
+            app.api.post<Answer>("/users/${person.username}/$what")
+            sending -= person.id
+        }
     }
 }
 
@@ -351,19 +384,14 @@ fun AlertsTab() {
                     if (state.error != null) item { Failed(state.error) { state.load() } } else items(7) { BoneRow() }
                     return@LazyColumn
                 }
-                if (page.requests.isNotEmpty()) {
-                    item { Group(T("Follow requests")) }
-                    items(page.requests, key = { "r${it.id}" }) { person ->
-                        fun answer(what: String) = app.go { app.api.post<Answer>("/users/${person.username}/$what"); state.page = state.page?.let { p -> p.copy(requests = p.requests.filter { it.id != person.id }) } }
-                        PersonRow(person, onClick = { app.nav.open(Page.ProfilePage(person.username)) }) {
-                            Box(Modifier.press { answer("approve") }.clip(RoundedCornerShape(12.dp)).background(look.action).height(36.dp).padding(horizontal = 14.dp), Alignment.Center) { Txt(T("Approve"), size = 14, weight = 620, color = look.onAction) }
-                            Tool(Icons.close, T("Decline"), color = look.soft, size = 18, box = 40.dp) { answer("deny") }
-                        }
-                    }
+                val requests = state.requests
+                if (requests.size > FEW) { if (state.waiting > 0) item(key = "requests") { RequestsLine(requests.filter(state::waits), state.waiting) { app.nav.open(Page.RequestsPage(state)) } } }
+                else if (requests.isNotEmpty()) {
+                    item(key = "requests") { Group(T("Follow requests")) }
+                    items(requests, key = { "r${it.id}" }) { Box(Modifier.animateItem()) { RequestRow(it, state) } }
                 }
-                val asking = page.requests.map { it.id } // these are listed above already
-                val items = page.items.filter { it.type != "message" && !(it.type == "follow_request" && it.user.id in asking) }
-                if (items.isEmpty() && page.requests.isEmpty()) item { Nothing(Icons.bell, T("Nothing new"), T("Likes, replies and new followers appear here.")) }
+                val items = page.items.filter { it.type != "message" && it.type != "follow_request" } // requests are shown above
+                if (items.isEmpty() && requests.isEmpty()) item { Nothing(Icons.bell, T("Nothing new"), T("Likes, replies and new followers appear here.")) }
                 val now = Clock.now()
                 items.groupBy { if (it.unread) 0 else if (sameDay(it.at, now)) 1 else if (now - it.at < 604800) 2 else 3 }.toList().sortedBy { it.first }.forEach { (group, list) ->
                     item(key = "g$group") { Group(listOf(T("New"), T("Today"), T("This week"), T("Earlier"))[group]) }
@@ -372,6 +400,63 @@ fun AlertsTab() {
             }
         }
     }
+}
+
+/** Up to this many follow requests are shown one by one above the list; more become a single line. */
+private const val FEW = 3
+
+@Composable
+private fun RequestsLine(people: List<Person>, waiting: Int, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().tapRow(onClick = onClick).padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(52.dp)) { if (people.size > 1) Two(people[0], people[1]) else people.firstOrNull()?.let { Avatar(it, 46.dp) } }
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Txt(T("Follow requests"), size = 16, weight = 640, lines = 1)
+            Txt(people.firstOrNull()?.name.orEmpty().let { if (waiting > 1) T("{0} and {1} others", it, waiting - 1) else it }, size = 14, color = look.soft, lines = 2)
+        }
+        Glyph(Icons.forward, null, look.faint, 18)
+    }
+}
+
+/** One follow request. Once approved, the row offers to follow back. [quiet]: a softer button, for a page with dozens of them. */
+@Composable
+private fun RequestRow(person: Person, state: AlertState, quiet: Boolean = false) {
+    val app = LocalApp.current
+    PersonRow(person, onClick = { app.nav.open(Page.ProfilePage(person.username)) }) {
+        if (!state.waits(person)) FollowButton(person, { state.follow(person.id, it) }, back = true)
+        else {
+            Box(Modifier.press { state.answer(person, "approve") }.clip(RoundedCornerShape(12.dp)).background(if (quiet) look.accent.copy(alpha = .13f) else look.action).height(36.dp).padding(horizontal = 14.dp), Alignment.Center) { Txt(T("Approve"), size = 14, weight = 620, color = if (quiet) look.accent else look.onAction) }
+            Tool(Icons.close, T("Decline"), color = look.soft, size = 18, box = 40.dp) { state.answer(person, "deny") }
+        }
+    }
+}
+
+/** Everybody who asked to follow this member. */
+@Composable
+fun RequestsScreen(state: AlertState) {
+    val rows = state.requests
+    val waiting = state.waiting
+    val done = rows.none(state::waits)
+    LaunchedEffect(done) { if (done && waiting > 0) state.load() } // more than the server sends at once
+    DisposableEffect(Unit) { onDispose { state.load() } }
+    Column(Modifier.fillMaxSize()) {
+        TopBar(T("Follow requests"), middle = {
+            Row {
+                Txt(T("Follow requests"), Modifier.weight(1f, false), size = 18, weight = 650, lines = 1)
+                if (waiting > 0) Txt("$waiting", Modifier.padding(start = 8.dp), size = 18, weight = 550, color = look.soft, lines = 1)
+            }
+        })
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())) {
+            if (rows.isEmpty()) item { Nothing(Icons.check, T("You're all caught up"), T("No follow requests right now.")) }
+            items(rows, key = { it.id }) { Box(Modifier.animateItem()) { RequestRow(it, state, quiet = true) } }
+        }
+    }
+}
+
+/** Two people in the place of one picture. */
+@Composable
+private fun Two(front: Person, behind: Person) = Box(Modifier.size(48.dp)) {
+    Avatar(behind, 33.dp)
+    Avatar(front, 33.dp, Modifier.align(Alignment.BottomEnd).background(look.page, CircleShape).padding(2.dp))
 }
 
 @Composable
@@ -388,7 +473,7 @@ private fun AlertRow(same: List<Alert>, onFollow: (Long, String) -> Unit) {
         "like" -> Triple(Icons.heartOn, look.like, T("liked your post"))
         "comment" -> Triple(Icons.chatOn, look.accent, T("replied to your post"))
         "mention" -> Triple(Icons.edit, look.accent, T("mentioned you"))
-        "follow_request" -> Triple(Icons.addPerson, look.good, T("asked to follow you"))
+        "accepted" -> Triple(Icons.addPerson, look.good, T("accepted your follow request"))
         "follow" -> Triple(Icons.addPerson, look.good, T("followed you"))
         "removed" -> Triple(Icons.bell, look.like, T("Your post was removed because it looked like crypto promotion. If that's a mistake, contact us on emchat.social."))
         else -> Triple(Icons.bell, look.soft, "")
@@ -399,10 +484,7 @@ private fun AlertRow(same: List<Alert>, onFollow: (Long, String) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.width(52.dp)) {
-            if (same.size > 1) Box(Modifier.size(48.dp)) {
-                Avatar(same[1].user, 33.dp)
-                Avatar(alert.user, 33.dp, Modifier.align(Alignment.BottomEnd).background(look.page, CircleShape).padding(2.dp))
-            } else Avatar(alert.user, 46.dp)
+            if (same.size > 1) Two(alert.user, same[1].user) else Avatar(alert.user, 46.dp)
             Box(Modifier.align(Alignment.BottomEnd).offset(1.dp, 3.dp).size(22.dp).clip(CircleShape).background(look.page), Alignment.Center) { Glyph(icon, null, tint, 14) }
         }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {

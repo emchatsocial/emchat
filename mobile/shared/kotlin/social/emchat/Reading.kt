@@ -9,12 +9,12 @@ sealed interface Read {
 /** Unlocks what needs unlocking. Throws only when there is no connection. */
 suspend fun EmChat.read(chat: Long, sender: Long, body: String): Read {
     val vault = vault
-    if (!body.startsWith("e2e1:") && !body.startsWith("e2e2:")) return Read.Clear(body)
+    if (!body.startsWith("e2e1:") && !body.startsWith("e2e2:")) return Read.Clear(readable(body))
     if (vault == null || vaultState == Vault.State.OFFLINE) return Read.Closed(Unreadable.LOCKED)
     val name = "$chat:$sender:$body"
     opened[name]?.let { return Read.Clear(it.t, it.a, true) }
     return try {
-        val payload = vault.open(chat, sender, body)
+        val payload = vault.open(chat, sender, body).let { it.copy(t = readable(it.t)) }
         if (opened.size > 800) opened.clear()
         opened[name] = payload
         Read.Clear(payload.t, payload.a, true)
@@ -34,5 +34,5 @@ fun Unreadable.say() = when (this) {
 fun Read?.line(): String = when (this) {
     null -> "…"
     is Read.Closed -> why.say()
-    is Read.Clear -> text.ifEmpty { if (files.isNotEmpty() && files.all { it.m.startsWith("image/") }) T("Photo") else T("Attachment") }
+    is Read.Clear -> text.cut(300).ifEmpty { if (files.isNotEmpty() && files.all { it.m.startsWith("image/") }) T("Photo") else T("Attachment") }
 }

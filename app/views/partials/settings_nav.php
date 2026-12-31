@@ -8,6 +8,7 @@ $groups = [
     ],
     t('Privacy and security') => [
         ['privacy', '/settings/privacy', 'lock', t('Privacy'), t('Who sees you, blocked and muted')],
+        ['devices', '/settings/devices', 'phone', t('Devices'), t('Where you\'re logged in')],
         ['encryption', '/settings/encryption', 'shield', t('Encryption'), t('Your key and backup PIN')],
     ],
     t('App') => [

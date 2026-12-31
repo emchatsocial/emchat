@@ -93,12 +93,13 @@ if (PHP_SAPI !== 'cli' && !headers_sent()) {
     header('Cross-Origin-Opener-Policy: same-origin');
     header('Permissions-Policy: geolocation=(), microphone=(), camera=(), interest-cohort=(), browsing-topics=()');
     $nonce = csp_nonce();
-    header(
+    // Google's advertising scripts are only used on pages for visitors, so members' pages don't allow them (see below).
+    $csp = static fn (string $ads): string =>
         "Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://www.google.com https://google.com https://www.googleadservices.com https://*.doubleclick.net; media-src 'self' blob:; "
-        . "style-src 'self' 'unsafe-inline'; script-src 'self' 'nonce-{$nonce}' https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://challenges.cloudflare.com; font-src 'self'; "
+        . "style-src 'self' 'unsafe-inline'; script-src 'self' 'nonce-{$nonce}' https://www.googletagmanager.com https://challenges.cloudflare.com{$ads}; font-src 'self'; "
         . "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://www.google.com https://google.com https://www.googleadservices.com https://*.doubleclick.net https://challenges.cloudflare.com; "
-        . "frame-src https://challenges.cloudflare.com https://td.doubleclick.net https://www.googletagmanager.com; form-action 'self'; frame-ancestors 'self'; base-uri 'self'; object-src 'none'"
-    );
+        . "frame-src https://challenges.cloudflare.com https://td.doubleclick.net https://www.googletagmanager.com; form-action 'self'; frame-ancestors 'self'; base-uri 'self'; object-src 'none'";
+    header($csp(' https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com'));
     if ($https) {
         header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
     }
@@ -142,6 +143,9 @@ if (PHP_SAPI !== 'cli' && \App\Request::isApi()) {
     ]);
     session_name('emchat_sess');
     session_start();
+    if (!empty($_SESSION['uid']) && !headers_sent()) {
+        header($csp(''));
+    }
 }
 
 return $config;

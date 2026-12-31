@@ -422,8 +422,18 @@ html:has(body.app),.app .messenger__scroll,.app .messenger__list,.app .menu{scro
 .app .notif__pair .avatar+.avatar{left:auto;top:auto;right:-2px;bottom:-2px;box-shadow:0 0 0 2.5px var(--bg)}
 .app .notif__text{display:block;font-size:15px;line-height:1.4;min-width:0}
 .app .notif__text time{font-size:14px;white-space:nowrap}
-.notif--request .notif__text>*{display:block}
-.notif--request .notif__text span{color:var(--muted);font-size:14px}
+:is(.notif--request,.notif--requests) .notif__text>*{display:block}
+:is(.notif--request,.notif--requests) .notif__text span{color:var(--muted);font-size:14px}
+.notif--request .notif__text>*{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.notif--requests{text-decoration:none}
+.app .notif--request .avatar,.notif--requests .notif__pair{flex:none}
+.notif__cta{align-items:center;gap:4px}
+.notif__no{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer}
+.notif__no:hover{background:var(--surface-3);color:var(--text)}
+.app .notif-list--long [data-ajax="request"] .btn{background:color-mix(in srgb,var(--action) 20%,transparent);border-color:transparent;box-shadow:none;color:var(--action-text)}   /* quieter: there can be dozens */
+.app .notif-list--long [data-ajax="request"] .btn:hover{background:color-mix(in srgb,var(--action) 34%,transparent)}
+.notif-more{display:flex;width:max-content;margin:14px auto 24px}
+.page-head__n{margin-left:5px;font-weight:550;color:var(--muted)}
 
 /* ---------- Messages ---------- */
 .app .messenger{--dm-list:372px;min-height:100dvh}
@@ -518,6 +528,10 @@ a.setrow:hover,button.setrow:hover{background:color-mix(in srgb,var(--text) 5%,t
 .setrow--person{padding-block:9px}
 .setnav__out{margin-top:24px}
 .setlist__none{margin:0;padding:19px 16px;color:var(--muted);font-size:15px}
+.setall{margin-top:12px}
+.setrow--device small span{display:inline-block}
+.setrow--device small span+span::before{content:"\00b7";margin:0 .4em}
+@media(max-width:560px){.setrow--device small span{display:block}.setrow--device small span+span::before{display:none}}
 .setnote{margin:12px 2px 0;font-size:14px;line-height:1.55;color:var(--muted)}
 .setnote--lead{font-size:15.5px;color:var(--text-2);margin:2px 2px 20px}
 .setnote a{color:var(--action-text);font-weight:550}
@@ -655,6 +669,9 @@ a.setrow:hover,button.setrow:hover{background:color-mix(in srgb,var(--text) 5%,t
 .app .modal-panel{border-radius:24px;padding:24px;border-color:var(--border);box-shadow:var(--edge-top),0 40px 90px -20px rgba(0,0,0,.6)}
 .app .modal-title{font-size:20px;font-weight:700;margin-bottom:8px}
 .app .modal-sub{font-size:15px;line-height:1.5}
+.app .modal-overlay{overflow-y:auto;overscroll-behavior:contain}
+.app .modal-panel{margin:auto}   /* taller than the screen: starts at the top and scrolls */
+.app .e2e-form>.field__hint:last-child{margin-bottom:0}
 .app .modal-reason{font-size:15.5px;padding:12px}
 .app .modal-actions .btn{padding-block:13px}
 @media(max-width:720px){.app .toasts{bottom:calc(92px + env(safe-area-inset-bottom))}}

@@ -92,7 +92,7 @@ final class ProfileController extends Controller
         }
         $viewer = current_user();
         $viewerId = $viewer ? (int) $viewer['id'] : null;
-        if (!User::canViewProfilePosts($profile, $viewerId)) {
+        if (!User::canViewProfilePosts($profile, $viewerId) || ($viewerId && Social::blockedEitherWay($viewerId, (int) $profile['id']))) {
             abort(403, t('This account is private.'));
         }
         $people = $kind === 'followers'

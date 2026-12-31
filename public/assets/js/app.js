@@ -384,9 +384,23 @@
     });
   }
 
+  // The row says what happened: accepted people can be followed back, declined ones disappear.
   function handleRequest(form) {
+    var row = form.closest('.notif--request'), list = form.closest('[data-requests]'), yes = /\/approve\//.test(form.action);
+    var forms = $$('form', row), left = $('[data-requests-left]');
+    if (row.dataset.busy) return;
+    row.dataset.busy = '1';
     post(form.action).then(function (res) {
-      if (res.ok) { var row = form.closest('.notif--request'); if (row) row.remove(); toast(T('Done'), 'success', { duration: 1400 }); }
+      if (!res.ok) { delete row.dataset.busy; toast(res.error || T('Something went wrong'), 'error'); return; }
+      if (left) { left.textContent = Math.max(0, +left.textContent - 1); left.hidden = left.textContent === '0'; }
+      if (yes) forms.forEach(function (f) { f.hidden = f.getAttribute('data-ajax') !== 'follow'; });
+      else row.remove();
+      if ($('.notif--request [data-ajax="request"]:not([hidden])', list)) return;
+      if ($('[data-requests-more]', list)) location.reload();          // the next ones move up
+      else if (!$('.notif--request', list)) {
+        list.remove();
+        var none = $('[data-requests-none]'); if (none) none.hidden = false;
+      }
     });
   }
 
@@ -416,6 +430,36 @@
       closeComposer();
     });
   }
+
+  /* ============ Parts of a page: /privacy/cookies is /privacy, opened at "cookies" ============ */
+  var page = $('#main'), base = page && page.getAttribute('data-page');
+  var wantsReply = location.hash === '#reply' || /^\/p\/\d+\/reply$/.test(location.pathname);
+  function goTo(id, smooth) {
+    var el = id && document.getElementById(id);
+    if (!el) return false;
+    $$('.is-part').forEach(function (x) { x.classList.remove('is-part'); });
+    el.classList.add('is-part');
+    el.scrollIntoView({ block: el.matches('.cmt') ? 'center' : 'start', behavior: smooth ? 'smooth' : 'auto' });
+    return true;
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('a[href]');
+    if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if (a.matches('.skip-link')) { e.preventDefault(); page.focus(); return; }
+    if (base && a.origin === location.origin && a.pathname.indexOf(base + '/') === 0 && goTo(a.pathname.slice(base.length + 1), true)) {
+      e.preventDefault();
+      history.replaceState(history.state, '', a.pathname);
+    }
+  });
+  (function () {
+    var old = location.hash.slice(1), visit = performance.getEntriesByType('navigation')[0], moved = false;
+    var id = old || (page && page.getAttribute('data-part')) || ($('.cmt.is-focus') || {}).id;
+    if (old) history.replaceState(history.state, '', location.pathname + location.search); // old links with a # still lead to the right place
+    if (!old && visit && visit.type !== 'navigate') return; // the browser goes back to where the visitor was
+    if (!goTo(id)) return;
+    ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(function (what) { addEventListener(what, function () { moved = true; }, { once: true, passive: true }); });
+    addEventListener('load', function () { if (!moved) goTo(id); });
+  })();
 
   /* ============ Comments: one box, which moves below the comment being answered ============ */
   var cbox = $('[data-cbox]'), cboxHome = cbox && cbox.nextElementSibling;
@@ -464,10 +508,10 @@
       var b = e.target.closest('[data-answer]');
       if (b) { answerTo(b.closest('.cmt')); focusBox(); return; }
       if (e.target.closest('[data-cbox-close]')) { answerTo(null); return; }
-      var main = e.target.closest('.thread>.post a[href$="#reply"]');
+      var main = e.target.closest('.thread>.post a[href$="/reply"]');
       if (main) { e.preventDefault(); answerTo(null); focusBox(); }
     });
-    if (location.hash === '#reply' && !$('.cmt')) focusBox();
+    if (wantsReply && !$('.cmt')) focusBox();
   }
 
   function handleSettings(form) {
@@ -952,6 +996,7 @@
     function pulse() {
       if (document.hidden) return;
       getJSON('/x/pulse').then(function (res) {
+        if (res.auth === false) { location.reload(); return; } // logged out from another device
         if (!res.ok) return;
         paintBadge('notifications', res.notifications);
         showNews(res.news);

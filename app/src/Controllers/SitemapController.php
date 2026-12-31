@@ -35,7 +35,7 @@ final class SitemapController extends Controller
 
         $people = App::db()->all(
             'SELECT username, last_seen_at, created_at FROM users
-             WHERE is_private = 0 AND discoverable = 1 ORDER BY id DESC LIMIT 5000'
+             WHERE is_private = 0 AND discoverable = 1 AND suspended_at IS NULL ORDER BY id DESC LIMIT 5000'
         );
         foreach ($people as $p) {
             $urls[] = [

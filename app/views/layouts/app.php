@@ -41,8 +41,8 @@ $selfPath = '/@' . $user['username'];
 
 <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
 
-<script src="/assets/js/app.js?v=80" defer></script>
+<script src="/assets/js/app.js?v=83" defer></script>
 <script src="/assets/js/ui.js?v=5" defer></script>
-<?php if (\App\Models\E2E::enabledFor($user)): ?><script src="/assets/js/e2e.js?v=11" defer></script><?php endif; ?>
+<?php if (\App\Models\E2E::enabledFor($user)): ?><script src="/assets/js/e2e.js?v=13" defer></script><?php endif; ?>
 </body>
 </html>

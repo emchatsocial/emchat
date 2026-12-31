@@ -1,47 +1,41 @@
-<?php /** @var array $items  @var array $requests  @var array $viewer */
+<?php /** @var array $items  @var array $requests  @var int $waiting  @var bool $few  @var array $viewer */
 $verb = [
     'like' => t('liked your post'), 'follow' => t('followed you'),
-    'follow_request' => t('asked to follow you'), 'comment' => t('replied to your post'),
+    'accepted' => t('accepted your follow request'), 'comment' => t('replied to your post'),
     'mention' => t('mentioned you'), 'message' => t('sent you a message'),
 ];
 $kindIcon = [
-    'like' => 'heart-fill', 'follow' => 'user-fill', 'follow_request' => 'user-fill',
+    'like' => 'heart-fill', 'follow' => 'user-fill', 'accepted' => 'user-fill',
     'comment' => 'chat-fill', 'mention' => 'chat-fill', 'message' => 'chat-fill', 'removed' => 'shield',
 ];
 $lastGroup = '';
 ?>
 <div class="page-head"><h1><?= t('Notifications') ?></h1></div>
 
-<?php if ($requests): ?>
-  <section class="notif-list">
+<?php if ($requests && $few): ?>
+  <section class="notif-list" data-requests>
     <h2 class="notif-group"><?= t('Follow requests') ?></h2>
-    <?php foreach ($requests as $r): ?>
-      <div class="notif notif--request">
-        <a href="<?= e(url('@' . $r['username'])) ?>" aria-label="<?= t('{0}\'s profile', [e($r['display_name'])]) ?>"><?= $view->partial('avatar', ['u' => $r, 'size' => 'md']) ?></a>
-        <div class="notif__text">
-          <a href="<?= e(url('@' . $r['username'])) ?>"><strong><?= e($r['display_name']) ?></strong></a>
-          <span>@<?= e($r['username']) ?></span>
-        </div>
-        <div class="notif__cta">
-          <form method="post" action="<?= e(url('/x/approve/' . $r['username'])) ?>" data-ajax="request"><?= csrf_field() ?><button class="btn btn--primary btn--sm"><?= t('Accept') ?></button></form>
-          <form method="post" action="<?= e(url('/x/deny/' . $r['username'])) ?>" data-ajax="request"><?= csrf_field() ?><button class="btn btn--ghost btn--sm"><?= t('Decline') ?></button></form>
-        </div>
-      </div>
-    <?php endforeach; ?>
+    <?php foreach ($requests as $r): ?><?= $view->partial('follow_request', ['r' => $r]) ?><?php endforeach; ?>
   </section>
+<?php elseif ($requests): ?>
+  <a class="notif notif--requests" href="<?= e(url('/notifications/requests')) ?>">
+    <span class="notif__pair"><?= $view->partial('avatar', ['u' => $requests[1], 'size' => 'sm']) ?><?= $view->partial('avatar', ['u' => $requests[0], 'size' => 'sm']) ?></span>
+    <span class="notif__text"><strong><?= t('Follow requests') ?></strong><span><?= t('{0} and {1} others', [e($requests[0]['display_name']), $waiting - 1]) ?></span></span>
+    <?= icon('chevron-right', 'setrow__go', 18) ?>
+  </a>
 <?php endif; ?>
 
 <section class="notif-list">
-  <?php if (!$items): ?>
+  <?php if (!$items && !$requests): ?>
     <div class="empty"><div class="empty__icon"><?= icon('bell', '', 30) ?></div><h2><?= t('Nothing yet') ?></h2><p><?= t('Likes, follows, replies and mentions will appear here.') ?></p></div>
   <?php else: ?>
     <?php foreach ($items as $n): ?>
       <?php
         $href = match ($n['type']) {
             'removed' => url('/settings/contact'),
-            'follow', 'follow_request' => url('@' . $n['username']),
+            'follow', 'accepted' => url('@' . $n['username']),
             'message' => url('/messages/' . (int) $n['subject_id']),
-            default => $n['subject_id'] ? url('/p/' . (int) $n['subject_id']) : '#',
+            default => $n['subject_id'] ? url('/p/' . (int) $n['subject_id']) : url('/notifications'),
         };
         $group = t($n['day']); // Today, This week, Earlier
         $about = $details['posts'][(int) $n['subject_id']] ?? ['text' => '', 'photo' => ''];
@@ -70,7 +64,7 @@ $lastGroup = '';
           <?php if ($about['text'] !== ''): ?><p class="notif__post"><?= e($about['text']) ?></p><?php endif; ?>
         </div>
         <?php if ($follow !== null): ?>
-          <form method="post" action="<?= e(url(($follow === 'none' ? '/x/follow/' : '/x/unfollow/') . $n['username'])) ?>" data-ajax="follow"><?= csrf_field() ?><button class="btn <?= $follow === 'none' ? 'btn--primary' : 'btn--ghost' ?> btn--sm" data-follow><?= $follow === 'accepted' ? t('Following') : ($follow === 'pending' ? t('Requested') : t('Follow back')) ?></button></form>
+          <?= $view->partial('follow_button', ['username' => $n['username'], 'status' => $follow]) ?>
         <?php elseif ($about['photo'] !== ''): ?>
           <img class="notif__photo" src="<?= e($about['photo']) ?>" alt="" width="46" height="46" loading="lazy">
         <?php endif; ?>

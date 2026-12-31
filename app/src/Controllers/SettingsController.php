@@ -6,6 +6,7 @@ namespace App\Controllers;
 use App\App;
 use App\Image;
 use App\Request;
+use App\Models\SignIn;
 use App\Models\Social;
 use App\Models\User;
 
@@ -94,6 +95,7 @@ final class SettingsController extends Controller
 
         $avatarFile = $_FILES['avatar'] ?? null;
         if ($avatarFile && ($avatarFile['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK) {
+            $this->throttle('photo', 20, 3600, '/settings/profile');
             $edge = (int) config('avatar_edge', 320);
             $res = Image::process($avatarFile, 'avatars', $edge, $edge);
             if (isset($res['error'])) {
@@ -169,7 +171,7 @@ final class SettingsController extends Controller
 
         // Going public auto-accepts all pending requests.
         if ($wasPrivate && !$isPrivate) {
-            App::db()->run("UPDATE follows SET status = 'accepted' WHERE followee_id = ? AND status = 'pending'", [$user['id']]);
+            Social::approveAll((int) $user['id']);
         }
         if (Request::wantsJson()) {
             json_response(['ok' => true, 'message' => t('Saved'), 'is_private' => $isPrivate]);
@@ -190,6 +192,36 @@ final class SettingsController extends Controller
             'user'    => $user,
             'section' => 'encryption',
         ]);
+    }
+
+    /** Settings → Devices: where this account is logged in. */
+    public function devices(): void
+    {
+        $user = require_login();
+        $this->simplePage('devices', 'devices', t('Devices'), ['devices' => SignIn::all((int) $user['id'])]);
+    }
+
+    public function logoutDevice(array $params): void
+    {
+        $this->verifyCsrf();
+        SignIn::remove((int) require_login()['id'], (string) ($params['id'] ?? ''));
+        $this->devicesDone(t('That device is logged out.'));
+    }
+
+    public function logoutOthers(): void
+    {
+        $this->verifyCsrf();
+        SignIn::removeOthers((int) require_login()['id']);
+        $this->devicesDone(t('All other devices are logged out.'));
+    }
+
+    private function devicesDone(string $message): never
+    {
+        if (Request::wantsJson()) {
+            json_response(['ok' => true, 'message' => $message]);
+        }
+        flash($message);
+        redirect('/settings/devices');
     }
 
     public function account(): void
@@ -221,6 +253,11 @@ final class SettingsController extends Controller
             'messages'    => $db->all(
                 'SELECT m.conversation_id, m.body, m.created_at FROM messages m WHERE m.sender_id = ?', [$uid]
             ),
+            'devices'     => array_map(static fn ($d) => [
+                'name'      => $d['name'],
+                'logged_in' => $d['since'] === null ? null : date('c', $d['since']),
+                'last_used' => date('c', $d['used']),
+            ], SignIn::all($uid)),
         ];
 
         header('Content-Type: application/json');
@@ -272,7 +309,7 @@ final class SettingsController extends Controller
                 @unlink($base . ltrim($path, '/'));
             }
         }
-        \App\Models\AppToken::revokeAll($uid);
+        SignIn::removeAll($uid);
         \App\Models\Post::unpin($uid);
         App::auth()->logout();
         if (Request::isApi()) {

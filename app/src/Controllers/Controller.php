@@ -53,6 +53,34 @@ abstract class Controller
         redirect($back);
     }
 
+    /** Enough for typing names, too little for a script that tries every letter to list the members. */
+    protected function throttleSearch(string $back): void
+    {
+        $this->throttle('search', current_user() ? 200 : 40, 600, $back);
+    }
+
+    /**
+     * How much one member can upload in a day, in megabytes (config 'upload_day_mb'), so nobody can fill the
+     * server. Asked before anything is stored; every file counts for at least one.
+     * @param array $files one field of $_FILES with several files
+     */
+    protected function roomForFiles(array $files): bool
+    {
+        $mb = 0;
+        foreach ((array) ($files['size'] ?? []) as $size) {
+            $mb += is_int($size) ? (int) ceil($size / 1048576) : 1;
+        }
+        return $mb === 0 || \App\App::limiter()->attempt('files:u' . (int) current_user()['id'], (int) config('upload_day_mb', 1024), 86400, $mb);
+    }
+
+    /** Files that were already stored when something after them went wrong. */
+    protected function discardFiles(array $stored): void
+    {
+        foreach ($stored as $file) {
+            @unlink(rtrim((string) config('media_path'), '/') . '/' . $file['path']);
+        }
+    }
+
     protected function meta(array $overrides = []): array
     {
         return array_merge([

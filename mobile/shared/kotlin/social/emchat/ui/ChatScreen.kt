@@ -79,9 +79,11 @@ import social.emchat.Room
 import social.emchat.SealedFile
 import social.emchat.T
 import social.emchat.Vault
+import social.emchat.cleanName
 import social.emchat.clock
 import social.emchat.dayName
 import social.emchat.fileSize
+import social.emchat.isPicture
 import social.emchat.line
 import social.emchat.sameDay
 import social.emchat.say
@@ -304,12 +306,13 @@ private fun Quoted(room: Room, quote: social.emchat.Quote, mine: Boolean, widest
 private fun FileView(room: Room, message: Message, file: Attachment, lock: SealedFile?, widest: androidx.compose.ui.unit.Dp, onHold: () -> Unit) {
     val app = LocalApp.current
     val mime = lock?.m ?: file.mime
-    val name = (lock?.n ?: file.name).ifEmpty { T("File") }
+    val name = cleanName(lock?.n ?: file.name).ifEmpty { T("File") }
     val photo = mime.startsWith("image/") && mime != "image/svg+xml"
     val w = lock?.w ?: file.w
     val h = lock?.h ?: file.h
-    if (photo) {
-        val bytes by produceState(app.blobs[file.url], file.url) { if (value == null) runCatching { value = room.fetch(file, lock) } }
+    val bytes by produceState(if (photo) app.blobs[file.url] else null, file.url) { if (photo && value == null) runCatching { value = room.fetch(file, lock) } }
+    // What only claims to be a photo, or is far too large to be shown, stays a file that can be saved
+    if (photo && remember(bytes) { bytes?.let(::isPicture) != false }) {
         val ratio = if (w > 0 && h > 0) (w.toFloat() / h).coerceIn(.62f, 1.9f) else 1f
         Box(
             Modifier.padding(bottom = 3.dp).width(if (ratio < .9f) widest * .72f else widest * .9f).aspectRatio(ratio).press(scale = .98f, hold = onHold) { bytes?.let { app.nav.open(Page.ViewerPage(listOf(it), 0, listOf(name))) } }

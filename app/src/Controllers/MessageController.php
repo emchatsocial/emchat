@@ -88,6 +88,9 @@ final class MessageController extends Controller
     {
         $user = require_login();
         $q = trim((string) Request::input('q', ''));
+        if ($q !== '') {
+            $this->throttleSearch('/messages');
+        }
         $people = Messaging::searchRecipients((int) $user['id'], $q, 25);
 
         if (Request::wantsJson()) {
@@ -112,6 +115,7 @@ final class MessageController extends Controller
         if (!$other || $other['suspended_at'] !== null) {
             abort(404);
         }
+        $this->throttle('open-chat', 60, 3600, '/messages');
         $cid = Messaging::conversationWith((int) $user['id'], (int) $other['id']);
         if (!$cid) {
             flash(t('You can\'t message that account.'), 'error');
@@ -226,6 +230,9 @@ final class MessageController extends Controller
         }
 
         $cid = Messaging::createGroup($uid, $title, $members);
+        if (!$cid) {
+            $this->fail(t('Add at least one other person to the group.'));
+        }
         if (Request::wantsJson()) {
             json_response(['ok' => true, 'id' => $cid, 'redirect' => url('/messages/' . $cid)]);
         }
@@ -274,13 +281,15 @@ final class MessageController extends Controller
         $uid  = (int) $user['id'];
         $cid  = (int) $params['cid'];
 
-        $ids = array_filter(array_map('intval', (array) Request::raw('members', [])), fn ($x) => $x > 0);
+        $this->throttleGroup($cid);
+
+        $ids = array_slice(array_filter(array_map('intval', (array) Request::raw('members', [])), fn ($x) => $x > 0), 0, 50);
         if (!$ids) {
             $this->fail(t('Pick someone to add.'));
         }
         $n = Messaging::addMembers($cid, $uid, $ids);
         if (!$n) {
-            $this->fail(t('Only group admins can add people.'));
+            $this->fail(Messaging::isAdmin($cid, $uid) ? t('You can\'t message that account.') : t('Only group admins can add people.'));
         }
         $this->groupDone($cid, $n === 1 ? t('Added 1 person.') : t('Added {0} people.', [$n]));
     }
@@ -290,6 +299,7 @@ final class MessageController extends Controller
         $this->verifyCsrf();
         $user = require_login();
         $cid  = (int) $params['cid'];
+        $this->throttleGroup($cid);
         if (!Messaging::removeMember($cid, (int) $user['id'], (int) $params['uid'])) {
             $this->fail(t('Only group admins can remove people.'));
         }
@@ -302,6 +312,7 @@ final class MessageController extends Controller
         $user = require_login();
         $cid  = (int) $params['cid'];
         $role = Request::input('role') === 'admin' ? 'admin' : 'member';
+        $this->throttleGroup($cid);
         if (!Messaging::setRole($cid, (int) $user['id'], (int) $params['uid'], $role)) {
             $this->fail(t('Only group admins can change roles.'));
         }
@@ -313,10 +324,17 @@ final class MessageController extends Controller
         $this->verifyCsrf();
         $user = require_login();
         $cid  = (int) $params['cid'];
+        $this->throttleGroup($cid);
         if (!Messaging::renameGroup($cid, (int) $user['id'], (string) Request::input('title', ''))) {
             $this->fail(t('Only group admins can rename the group.'));
         }
         $this->groupDone($cid, t('Group name updated.'));
+    }
+
+    /** Every change leaves a notice in the chat, so nobody can flood a group with them. */
+    private function throttleGroup(int $cid): void
+    {
+        $this->throttle('group-change', 60, 3600, '/messages/' . $cid . '/info');
     }
 
     /** Success response for a group-management action: JSON for AJAX, redirect otherwise. */
@@ -341,6 +359,7 @@ final class MessageController extends Controller
         if (!$file || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
             $this->fail(t('Choose an image.'));
         }
+        $this->throttle('photo', 20, 3600, '/messages/' . $cid . '/info');
         $res = \App\Image::process($file, 'groups', 512, 512);
         if (isset($res['error'])) {
             $this->fail($res['error']);
@@ -390,21 +409,25 @@ final class MessageController extends Controller
         if ($encrypted && !$this->validEnvelopeFor($cid, $uid, $body)) {
             $this->fail(t('This encrypted message could not be sent. Refresh the page and try again.'));
         }
-        // v2 encrypted messages upload their attachments as ciphertext.
-        $attachments = ($encrypted && str_starts_with($body, 'e2e2:')) ? $this->intakeFiles(true) : $this->intakeFiles();
-
-        if ($body === '' && !$attachments) {
-            $this->fail(t('Type a message or attach a file.'));
-        }
         if ($body !== '' && !$encrypted && looks_like_flood($body)) {
             $this->fail(t('That looks like spam. Try writing something more varied.'));
         }
+        // Limits come before the files, so nothing is stored for a message that isn't sent.
         if (!App::limiter()->attempt('message:' . $uid, ...array_values(config('message_rate', ['max' => 60, 'per_seconds' => 300])))) {
             $this->fail(t('You\'re sending messages too fast. Please slow down.'));
+        }
+        if (!$this->roomForFiles((array) ($_FILES['files'] ?? []))) {
+            $this->fail(t('That\'s a lot of files for one day. Please try again tomorrow.'));
+        }
+        // v2 encrypted messages upload their attachments as ciphertext.
+        $attachments = ($encrypted && str_starts_with($body, 'e2e2:')) ? $this->intakeFiles(true) : $this->intakeFiles();
+        if ($body === '' && !$attachments) {
+            $this->fail(t('Type a message or attach a file.'));
         }
 
         $id = Messaging::send($cid, $uid, $body, $attachments, $replyTo);
         if (!$id) {
+            $this->discardFiles($attachments);
             $this->fail(t('Message not sent.'));
         }
 
@@ -429,6 +452,7 @@ final class MessageController extends Controller
         if (Messaging::conversationOf($mid) !== (int) $params['cid'] || !Messaging::isParticipant((int) $params['cid'], $uid)) {
             $this->fail(t('That message is unavailable.'));
         }
+        $this->throttle('edit', 100, 3600, '/messages/' . (int) $params['cid']);
         $editBody = (string) Request::input('body', '');
         if (E2E::isEnvelope($editBody)) {
             if (!$this->validEnvelopeFor((int) $params['cid'], $uid, $editBody)) {
@@ -556,6 +580,7 @@ final class MessageController extends Controller
                 'size'     => $files['size'][$i],
             ]);
             if (isset($res['error'])) {
+                $this->discardFiles($out);
                 $this->fail($res['error']);
             }
             $out[] = $res;

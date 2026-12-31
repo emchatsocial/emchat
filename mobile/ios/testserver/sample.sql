@@ -299,6 +299,7 @@ last_used_at DATETIME     NOT NULL,
 created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
 UNIQUE (token_hash)
 );
+INSERT INTO app_tokens (user_id, token_hash, device, last_used_at, created_at) VALUES (1, lower(hex(randomblob(32))), 'Samsung SM-S911B', datetime('now','-3 hours'), datetime('now','-9 days'));
 CREATE TABLE e2e_keys (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, public_key TEXT NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP);
 INSERT INTO e2e_keys (id, user_id, public_key, created_at) VALUES (1, 1, 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE4Uk78m04eToMWt7r7q86ctSELkwStU86P0GKhHoX+bZuoebAYIC8Ow6Zo8ayvBuklNBx/47+C0SXGHx30vl/dw==', '2026-12-30 11:20:49');
 INSERT INTO e2e_keys (id, user_id, public_key, created_at) VALUES (2, 2, 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAElmHuODMr95Z3lxqmdj7NCBlXk713/dTbGOkRfPBM09joWBzCWD5Lnj9HTI0qw1GGpD08XlwhcjC2DlTPwrYjrA==', '2026-12-30 11:20:49');

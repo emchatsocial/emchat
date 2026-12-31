@@ -19,11 +19,6 @@ final class PostController extends Controller
         $visibility = (string) Request::input('visibility', 'public');
         $replyTo = Request::int('reply_to') ?: null;
 
-        $media = $this->intakeImages();
-
-        if ($body === '' && !$media) {
-            $this->fail(t('Write something or add a photo.'), $replyTo ? "/p/{$replyTo}" : '/feed');
-        }
         if (mb_strlen($body) > 2000) {
             $this->fail(t('Posts are limited to 2000 characters.'), '/feed');
         }
@@ -35,6 +30,14 @@ final class PostController extends Controller
         }
         if ($replyTo && !Post::find($replyTo, (int) $user['id'])) {
             $this->fail(t('That post no longer exists.'), '/feed');
+        }
+        // Photos come last, so none are stored for a post that is turned away.
+        if (!$this->roomForFiles((array) ($_FILES['images'] ?? []))) {
+            $this->fail(t('That\'s a lot of files for one day. Please try again tomorrow.'), '/feed');
+        }
+        $media = $this->intakeImages();
+        if ($body === '' && !$media) {
+            $this->fail(t('Write something or add a photo.'), $replyTo ? "/p/{$replyTo}" : '/feed');
         }
 
         $postId = Post::create((int) $user['id'], $body, $visibility, $replyTo);
@@ -70,7 +73,7 @@ final class PostController extends Controller
         if ($post['reply_to_id'] && empty($post['author_suspended_at'])) {
             $root = Post::root($post, $viewerId);
             if ($root !== (int) $post['id']) {
-                redirect("/p/{$root}?c={$post['id']}#post-{$post['id']}");
+                redirect("/p/{$root}?c={$post['id']}");
             }
         }
         if (!$post['reply_to_id']) {
@@ -108,6 +111,7 @@ final class PostController extends Controller
         $user = require_login();
         $body = (string) Request::input('body', '');
         $visibility = Request::input('visibility');
+        $this->throttle('edit', 100, 3600, "/p/{$params['id']}");
         if (looks_like_flood($body)) {
             $this->fail(t('That looks like spam. Try writing something more varied.'), "/p/{$params['id']}");
         }
@@ -230,6 +234,7 @@ final class PostController extends Controller
             ], 'posts', (int) config('image_max_edge', 1600));
 
             if (isset($result['error'])) {
+                $this->discardFiles($out);
                 $this->fail($result['error'], '/feed');
             }
             $result['alt'] = (string) ($alts[$i] ?? '');

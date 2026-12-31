@@ -1,6 +1,11 @@
 <?php
 /** @var string $content  @var array $meta */
 $user = current_user();
+/* /privacy/cookies is /privacy, opened at "cookies": search engines only know the whole page. */
+[, $page, $part] = preg_match('~^/(about|privacy|terms|transparency|download)(?:/([a-z-]+))?$~', \App\Request::path(), $at) ? $at + ['', '', ''] : ['', '', ''];
+if ($part !== '') {
+    $meta['canonical'] = url('/' . $page);
+}
 ?><!doctype html>
 <html lang="<?= e(\App\Lang::current()) ?>" data-theme="dark">
 <head><?= $view->renderPartial('partials/head', ['meta' => $meta ?? []]) ?></head>
@@ -39,7 +44,7 @@ $user = current_user();
     </nav>
   </div>
 </header>
-<main id="main" tabindex="-1"<?= !empty($meta['english']) ? ' lang="en"' : '' ?>>
+<main id="main" tabindex="-1"<?= $page !== '' ? ' data-page="/' . e($page) . '" data-part="' . e($part) . '"' : '' ?><?= !empty($meta['english']) ? ' lang="en"' : '' ?>>
   <div class="wrap"><?= $view->renderPartial('partials/flash') ?></div>
   <?php if (!empty($meta['english']) && \App\Lang::current() !== 'en'): ?><div class="wrap"><p class="langnote"><?= t('This page is only available in English.') ?></p></div><?php endif; ?>
   <?= $content ?>
@@ -64,7 +69,7 @@ $user = current_user();
       <a href="<?= e(url('/privacy')) ?>"><?= t('Privacy Policy') ?></a>
       <a href="<?= e(url('/terms')) ?>"><?= t('Terms') ?></a>
       <a href="<?= e(url('/transparency')) ?>"><?= t('Transparency') ?></a>
-      <a href="<?= e(url('/privacy')) ?>#cookies" data-cookie-settings><?= t('Cookie settings') ?></a>
+      <a href="<?= e(url('/privacy/cookies')) ?>" data-cookie-settings><?= t('Cookie settings') ?></a>
       <a href="https://github.com/emchatsocial/emchat" rel="noopener" target="_blank"><?= t('Source code') ?></a>
     </nav>
     <nav>
@@ -76,7 +81,7 @@ $user = current_user();
   </div>
 </footer>
 <div id="toasts" class="toasts" aria-live="polite"></div>
-<script src="/assets/js/app.js?v=80" defer></script>
+<script src="/assets/js/app.js?v=83" defer></script>
 <script src="/assets/js/ui.js?v=5" defer></script>
 </body>
 </html>

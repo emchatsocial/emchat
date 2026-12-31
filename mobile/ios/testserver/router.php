@@ -9,4 +9,11 @@ if (($_SERVER['REQUEST_URI'] ?? '') === '/_code') {
     return true;
 }
 
+// Signs every phone out, as if their owner had done it in a browser after losing them.
+if (($_SERVER['REQUEST_URI'] ?? '') === '/_lost') {
+    (new PDO('sqlite:' . __DIR__ . '/test.db', null, null, [PDO::ATTR_TIMEOUT => 10]))->exec('DELETE FROM app_tokens');
+    echo 'signed out';
+    return true;
+}
+
 return require __DIR__ . '/index.php';

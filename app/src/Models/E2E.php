@@ -186,7 +186,9 @@ final class E2E
         }
         $raw = base64_decode($b64, true);
         return $raw !== false && strlen($raw) === 91
-            && bin2hex(substr($raw, 0, 26)) === self::SPKI_P256_PREFIX && $raw[26] === "\x04";
+            && bin2hex(substr($raw, 0, 26)) === self::SPKI_P256_PREFIX && $raw[26] === "\x04"
+            // The right shape isn't enough: a made-up key would keep everyone in a group with this member from writing
+            && (!function_exists('openssl_pkey_get_public') || openssl_pkey_get_public("-----BEGIN PUBLIC KEY-----\n" . chunk_split($b64, 64, "\n") . "-----END PUBLIC KEY-----\n") !== false);
     }
 
     /** Current (newest) key for a user. */

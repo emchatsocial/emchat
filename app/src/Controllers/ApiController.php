@@ -11,6 +11,7 @@ use App\Models\E2E;
 use App\Models\Messaging;
 use App\Models\Notification;
 use App\Models\Post;
+use App\Models\SignIn;
 use App\Models\Social;
 use App\Models\User;
 
@@ -97,6 +98,12 @@ final class ApiController extends Controller
         json_response(['ok' => true]);
     }
 
+    /** GET /api/devices: where this account is signed in. */
+    public function devices(): void
+    {
+        json_response(['ok' => true, 'devices' => SignIn::all((int) $this->user()['id'])]);
+    }
+
     private function mailCode(string $email, string $code): bool
     {
         $app = config('app_name');
@@ -108,7 +115,7 @@ final class ApiController extends Controller
             . '<p style="color:#555">' . $what . '</p>'
             . '<p style="margin:24px 0;font-size:34px;font-weight:700;letter-spacing:8px">' . e($code) . '</p>'
             . '<p style="color:#888;font-size:13px">' . $ignore . '</p></div>';
-        return App::mailer()->send($email, t('{0} is your {1} code', [$code, $app]), $html, "{$code}\n\n{$what}\n\n{$ignore}");
+        return App::mailer()->send($email, t('{0} is your {1} code', [$code, $app]), $html, "{$code}\n\n{$what}\n\n{$ignore}", false);
     }
 
     // ---------------------------------------------------------------- people and posts
@@ -142,6 +149,9 @@ final class ApiController extends Controller
     {
         $uid = (int) $this->user()['id'];
         $q = trim((string) Request::input('q', ''));
+        if ($q !== '') {
+            $this->throttle('search', 200, 600, '/explore');
+        }
         $people = $q !== '' ? User::search(ltrim($q, '@'), 30, $uid) : [];
         $this->peopleOut($people, $uid);
     }
@@ -232,15 +242,16 @@ final class ApiController extends Controller
     public function notifications(): void
     {
         $uid = (int) $this->user()['id'];
-        $items = Notification::list($uid, 60);
+        $items = array_merge(Notification::newRequests($uid), Notification::list($uid, 60));
         $about = Notification::details($items, $uid);
-        $requests = Social::pendingRequests($uid);
+        $requests = Social::pendingRequests($uid, 200);
         if (Request::boolean('read')) {
             Notification::markAllRead($uid);
         }
         json_response([
             'ok'       => true,
-            'requests' => array_map([$this, 'personOut'], $requests),
+            'requests' => array_map(fn ($p) => $this->personOut($p) + ['follow' => $p['mine'] ?? 'none'], $requests),
+            'requests_total' => count($requests) < 200 ? count($requests) : Social::pendingCount($uid),
             'items'    => array_map(fn ($n) => [
                 'id'      => (int) $n['id'],
                 'type'    => $n['type'],
@@ -286,6 +297,9 @@ final class ApiController extends Controller
     {
         $uid = (int) $this->user()['id'];
         $q = ltrim(trim((string) Request::input('q', '')), '@');
+        if ($q !== '') {
+            $this->throttle('search', 200, 600, '/messages');
+        }
         json_response(['ok' => true, 'people' => array_map([$this, 'personOut'], Messaging::searchRecipients($uid, $q, 40))]);
     }
 

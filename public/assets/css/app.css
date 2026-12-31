@@ -1398,7 +1398,7 @@ body.marketing{overflow-x:clip}
 .dl__list .dl__this,.dl__list .dl__install{display:none}
 .dl__list .is-this .dl__this{display:block;color:var(--text);font-weight:600}
 .can-install .dl__list .is-this .dl__install{display:inline-flex}
-.dl__list :target,.dl__list li:target{background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--text) 6%,transparent) 12% 88%,transparent)}
+.dl__list .is-part{background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--text) 6%,transparent) 12% 88%,transparent)}
 .dl__mb{font-weight:450;opacity:.72}
 :root[data-theme="light"] .dl .px-cta .btn--primary{background:var(--action);color:#fff;box-shadow:var(--shadow-sm)}
 :root[data-theme="light"] .dl .px-cta .btn--primary:hover{background:var(--action-hover)}

@@ -16,6 +16,7 @@
         android:label="EMChat"
         android:largeHeap="true"
         android:supportsRtl="false"
+        android:taskAffinity=""
         android:theme="@style/EMChat"
         android:usesCleartextTraffic="false">
 

@@ -42,13 +42,15 @@
 
   /* Same output as the server's rich_text(): escape, then links, @mentions, #hashtags, line breaks. */
   function richText(t) {
-    var h = esc(t);
-    h = h.replace(/\bhttps?:\/\/[^\s<]+/g, function (u) {
-      return '<a href="' + u + '" rel="nofollow noopener" target="_blank">' + u.replace(/^https?:\/\/(www\.)?/, '') + '</a>';
+    var h = '', at = 0;
+    t.replace(/\bhttps?:\/\/[^\s<>"]+|(^|[^a-zA-Z0-9_\/])@([a-zA-Z0-9_]{1,30})|(^|\s)#([a-zA-Z0-9_]{1,40})/g, function (all, a, name, b, tag, pos) {
+      var before = a || b || '';
+      h += esc(t.slice(at, pos) + before); at = pos + all.length;
+      h += name ? '<a href="/@' + name + '">@' + name + '</a>' : tag ? '<span class="hashtag">#' + tag + '</span>'
+        : '<a href="' + esc(all) + '" rel="nofollow noopener" target="_blank">' + esc(all.replace(/^https?:\/\/(www\.)?/, '')) + '</a>';
+      return all;
     });
-    h = h.replace(/(^|[^a-zA-Z0-9_\/])@([a-zA-Z0-9_]{1,30})/g, '$1<a href="/@$2">@$2</a>');
-    h = h.replace(/(^|\s)#([a-zA-Z0-9_]{1,40})/g, '$1<span class="hashtag">#$2</span>');
-    return h.replace(/(\r\n|\n)/g, '<br>$1');
+    return (h + esc(t.slice(at))).replace(/(\r\n|\n)/g, '<br>$1');
   }
 
   /* ---------- http ---------- */
@@ -102,6 +104,7 @@
       server = st;
       if (st.key) keyCache[st.key.id] = { user_id: UID, public_key: st.key.public_key };
     }
+    return st || {};
   }
 
   var ready = (async function () {
@@ -358,6 +361,19 @@
     return { data: await f.arrayBuffer(), type: f.type || 'application/octet-stream', name: f.name || 'file', size: f.size, w: 0, h: 0 };
   }
 
+  /** The sender writes down what a file is. Only these kinds are ever shown; everything else can be saved but never
+   *  opened as a page of this site (an SVG or HTML file could run its own script here and read someone's keys). */
+  var SHOWN = /^(image\/(jpeg|png|gif|webp)|video\/(mp4|webm|quicktime|3gpp)|audio\/(mpeg|mp4|x-m4a|aac|ogg|wav|x-wav|webm|flac|3gpp))$/;
+  function fileType(meta) {
+    var m = String((meta && meta.m) || '').split(';')[0].trim().toLowerCase();
+    return SHOWN.test(m) ? m : 'application/octet-stream';
+  }
+  /** The sender also chooses the name. Signs nobody sees could turn it around, so that a program looks like a photo. */
+  function fileName(meta) {
+    return String((meta && meta.n) || '').replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200b\u200e\u200f\u2028-\u202e\u2060\u2066-\u2069\ufeff]/g, '')
+      .split(/[\/\\]/).pop().trim().slice(0, 200) || 'file';
+  }
+
   var payloads = new WeakMap();      // .msg element -> decrypted payload (for edits)
   var blobUrls = {};
   async function openAttachment(url, meta) {
@@ -367,10 +383,10 @@
     if (!res.ok) throw new Error('download');
     var key = await subtle.importKey('raw', unb64u(meta.k), 'AES-GCM', false, ['decrypt']);
     var pt = await subtle.decrypt({ name: 'AES-GCM', iv: unb64u(meta.iv) }, key, await res.arrayBuffer());
-    return (blobUrls[cacheId] = URL.createObjectURL(new Blob([pt], { type: meta.m || 'application/octet-stream' })));
+    return (blobUrls[cacheId] = URL.createObjectURL(new Blob([pt], { type: fileType(meta) })));
   }
   function attachmentNode(meta, src) {
-    var m = meta.m || '', node;
+    var m = fileType(meta), node;
     if (/^image\//.test(m)) {
       node = document.createElement('a'); node.className = 'msg__e2e-img'; node.href = src; node.target = '_blank'; node.rel = 'noopener';
       var img = document.createElement('img'); img.src = src; img.alt = meta.n || T('Photo'); if (meta.w) { img.width = meta.w; img.height = meta.h; }
@@ -380,9 +396,9 @@
     } else if (/^audio\//.test(m)) {
       node = document.createElement('audio'); node.className = 'msg__audio'; node.controls = true; node.src = src;
     } else {
-      node = document.createElement('a'); node.className = 'msg__file'; node.href = src; node.download = meta.n || 'file';
+      node = document.createElement('a'); node.className = 'msg__file'; node.href = src; node.download = fileName(meta);
       node.innerHTML = '<span class="msg__file-ico"><span class="lk lk--clip"></span></span><span class="msg__file-meta"><span class="msg__file-name"></span><span class="msg__file-size"></span></span>';
-      node.querySelector('.msg__file-name').textContent = meta.n || 'file';
+      node.querySelector('.msg__file-name').textContent = fileName(meta);
       node.querySelector('.msg__file-size').textContent = humanSize(+meta.s || 0);
     }
     return node;
@@ -397,7 +413,7 @@
       var slot = slots[i], meta = list[i];
       if (!slot) continue;
       if (!meta) { slot.textContent = T('Attachment can\'t be decrypted'); continue; }
-      slot.textContent = /^image\//.test(meta.m) ? T('Decrypting photo…') : /^video\//.test(meta.m) ? T('Decrypting video…') : T('Decrypting file…');
+      slot.textContent = /^image\//.test(fileType(meta)) ? T('Decrypting photo…') : /^video\//.test(fileType(meta)) ? T('Decrypting video…') : T('Decrypting file…');
       try { slot.replaceWith(attachmentNode(meta, await openAttachment(urls[i].u, meta))); }
       catch (e) { slot.textContent = T('Couldn\'t load this attachment'); }
     }
@@ -405,7 +421,7 @@
 
   /* ---------- decrypting what's on the page ---------- */
   function show(el, p) {
-    var text = p.t, label = text || (p.a.length ? (/^image\//.test((p.a[0] || {}).m) ? T('Photo') : T('Attachment')) : '');
+    var text = p.t, label = text || (p.a.length ? (/^image\//.test(fileType(p.a[0])) ? T('Photo') : T('Attachment')) : '');
     el.setAttribute('data-e2e-done', '1');
     if (el.hasAttribute('data-e2e-short')) { el.textContent = short(label, 90); return; }
     el.innerHTML = richText(text);
@@ -485,18 +501,62 @@
 
   /** This browser doesn't have the user's key (cleared browser data, new browser or device): explain and offer the ways back. */
   function linkDialog() {
-    var hasBackup = !!(server && server.has_backup);
+    if (!(server && server.has_backup)) { firstPinDialog(); return; }
     var p = dialog(
       '<h3 class="modal-title">' + T('Unlock your messages') + '</h3>' +
       '<p class="modal-sub">' + T('Your chats are end-to-end encrypted, and this browser doesn\'t have your key. This happens after clearing your browser data or signing in on a new browser or device.') + '</p>' +
       '<div class="modal-actions modal-actions--stack">' +
-      (hasBackup ? '<button class="btn btn--primary btn--block" type="button" data-pin>' + T('Enter my backup PIN') + '</button>' : '') +
-      '<button class="btn ' + (hasBackup ? 'btn--ghost' : 'btn--primary') + ' btn--block" type="button" data-fresh>' + T('Start fresh on this browser') + '</button>' +
-      '<button class="btn btn--ghost btn--block e2e-forgot" type="button" data-later>' + T('Not now') + '</button></div>' +
-      (hasBackup ? '' : '<p class="field__hint">' + T('You haven\'t set a backup PIN, so earlier encrypted messages can\'t be restored here. Start fresh to keep chatting: new messages work right away.') + '</p>'));
-    var pin = p.querySelector('[data-pin]'); if (pin) pin.addEventListener('click', restoreDialog);
+      '<button class="btn btn--primary btn--block" type="button" data-pin>' + T('Enter my backup PIN') + '</button>' +
+      '<button class="btn btn--ghost btn--block" type="button" data-fresh>' + T('Start fresh on this browser') + '</button>' +
+      '<button class="btn btn--ghost btn--block e2e-forgot" type="button" data-later>' + T('Not now') + '</button></div>');
+    p.querySelector('[data-pin]').addEventListener('click', restoreDialog);
     p.querySelector('[data-fresh]').addEventListener('click', freshDialog);
     p.querySelector('[data-later]').addEventListener('click', closeDialog);
+  }
+
+  /** The same, for an account that never got a PIN: nothing can be restored here, so the user chooses one and this browser gets a new key. */
+  function firstPinDialog() {
+    var p = dialog(
+      '<h3 class="modal-title">' + T('Set a PIN for your chats') + '</h3>' +
+      '<p class="modal-sub">' + T('Your chats are end-to-end encrypted, and this browser doesn\'t have your key. Choose a PIN to keep chatting here. The same PIN then opens your chats on your other devices.') + '</p>' +
+      '<form class="e2e-form" novalidate>' +
+      '<label class="field"><span class="field__label">' + T('New PIN') + '</span><input type="password" name="pin" autocomplete="new-password" required></label>' +
+      '<label class="field"><span class="field__label">' + T('Repeat PIN') + '</span><input type="password" name="pin2" autocomplete="new-password" required></label>' +
+      '<p class="field__hint">' + T('At least {0} characters. A longer PIN with letters is safer.', [MIN_PIN]) + '</p>' +
+      '<p class="e2e-error" role="alert" data-err hidden></p>' +
+      '<div class="modal-actions modal-actions--stack">' +
+      '<button class="btn btn--primary btn--block" type="submit">' + T('Set a PIN') + '</button>' +
+      '<button class="btn btn--ghost btn--block" type="button" data-have>' + T('I already have a PIN') + '</button>' +
+      '<button class="btn btn--ghost btn--block e2e-forgot" type="button" data-later>' + T('Not now') + '</button></div>' +
+      '<p class="field__hint">' + T('Earlier messages can\'t be opened here. If you can still read them on another device, set the PIN there first under Settings → Encryption, then enter it here.') + '</p></form>');
+    var form = p.querySelector('form'), err = p.querySelector('[data-err]'), have = p.querySelector('[data-have]');
+    function say(text, field) { err.textContent = text; err.hidden = false; if (field) field.focus(); }
+    /** Asks again, because the PIN may have been set on another device in the meantime. */
+    async function known() {
+      var st = await loadState();
+      if (!st.ok) throw new Error(st.error || T('Something went wrong.'));
+      return server.has_backup;
+    }
+    p.querySelector('[data-later]').addEventListener('click', closeDialog);
+    have.addEventListener('click', async function () {
+      err.hidden = true; busyBtn(have, true);
+      try { if (await known()) restoreDialog(); else say(T('There is no PIN for your account yet.'), form.pin); }
+      catch (ex) { say(ex.message); }
+      busyBtn(have, false);
+    });
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var pin = form.pin.value, btn = form.querySelector('[type=submit]'); err.hidden = true;
+      if (pin.length < MIN_PIN) return say(T('Use at least {0} characters.', [MIN_PIN]), form.pin);
+      if (pin !== form.pin2.value) return say(T('The two PINs don\'t match.'), form.pin2);
+      busyBtn(btn, true, T('Setting up…'));
+      try {
+        if (await known()) { restoreDialog(); return; }
+        if (status() !== 'ready') await createKeys();        // not a second time when only saving the PIN had failed
+        await saveBackup(pin);
+        done(); renderSettings();
+      } catch (ex) { say(ex.message === 'export' ? cantStore() : (ex.message || T('Something went wrong.'))); busyBtn(btn, false, T('Set a PIN')); }
+    });
   }
 
   function restoreDialog() {
@@ -522,18 +582,16 @@
   function freshDialog() {
     var p = dialog(
       '<h3 class="modal-title">' + T('Start fresh on this browser?') + '</h3>' +
-      ((server && server.has_backup)
-        ? '<p class="modal-sub">' + T('You have a backup PIN. Use it instead to keep all your earlier messages. If you start fresh without it, your earlier encrypted messages <strong>won\'t be readable on this device</strong>.') + '</p>'
-        : '<p class="modal-sub">' + T('<strong>You\'ll permanently lose access to your earlier encrypted messages on this device.</strong> This can\'t be undone, not even by EMChat.') + '</p>') +
+      '<p class="modal-sub">' + T('You have a backup PIN. Use it instead to keep all your earlier messages. If you start fresh without it, your earlier encrypted messages <strong>won\'t be readable on this device</strong>.') + '</p>' +
       '<p class="field__hint">' + T('New messages will work here right away. The people you chat with keep their copy of the conversation.') + '</p>' +
       '<p class="e2e-error" data-err hidden></p>' +
       '<div class="modal-actions modal-actions--stack">' +
-      ((server && server.has_backup) ? '<button class="btn btn--primary btn--block" type="button" data-pin>' + T('Use my backup PIN') + '</button>' : '') +
+      '<button class="btn btn--primary btn--block" type="button" data-pin>' + T('Use my backup PIN') + '</button>' +
       '<button class="btn btn--danger btn--block" type="button" data-go>' + T('Start fresh anyway') + '</button>' +
       '<button class="btn btn--ghost btn--block" type="button" data-back>' + T('Back') + '</button></div>');
     var err = p.querySelector('[data-err]');
     p.querySelector('[data-back]').addEventListener('click', linkDialog);
-    var usePin = p.querySelector('[data-pin]'); if (usePin) usePin.addEventListener('click', restoreDialog);
+    p.querySelector('[data-pin]').addEventListener('click', restoreDialog);
     p.querySelector('[data-go]').addEventListener('click', async function (e) {
       busyBtn(e.target, true, T('Setting up…'));
       try { await createKeys(); done(); renderSettings(); }
@@ -768,8 +826,10 @@
       html += '<p><span class="lk"></span>' + T('<strong>Encryption is on.</strong> This browser has your key and can read your encrypted messages.') + '</p>';
       if (b.key) html += '<p class="muted e2e-set__meta">' + T('Key fingerprint <code>') + esc(await fingerprint(b.key.public_key)) + '</code>' + (date ? ' · ' + T('created {0}', [esc(date)]) : '') + '</p>';
     } else if (st === 'locked') {
-      html += '<p><span class="lk"></span>' + T('<strong>Your messages are locked on this browser.</strong> Enter your backup PIN or start fresh.') + '</p>' +
-        '<div class="e2e-set__actions"><button class="btn btn--primary btn--sm" type="button" data-e2e-unlock>' + T('Unlock') + '</button></div>';
+      html += '<p><span class="lk"></span>' + (b.has_backup
+        ? T('<strong>Your messages are locked on this browser.</strong> Enter your backup PIN or start fresh.')
+        : T('<strong>This browser doesn\'t have your key.</strong> Set a PIN to use encrypted chats here.')) + '</p>' +
+        '<div class="e2e-set__actions"><button class="btn btn--primary btn--sm" type="button" data-e2e-unlock>' + (b.has_backup ? T('Unlock') : T('Set a PIN')) + '</button></div>';
     } else {
       html += '<p class="muted">' + T('Couldn\'t load your encryption status. Check your connection and refresh.') + '</p>';
     }

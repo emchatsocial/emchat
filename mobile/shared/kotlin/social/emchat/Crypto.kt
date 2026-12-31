@@ -184,8 +184,10 @@ class Vault(private val api: Api, private val device: Device, private val uid: L
         val text = Seal.lock(messageKey, iv, json.encodeToString(FullPayload.serializer(), FullPayload(payload)).encodeToByteArray(), context(chat, uid, me.id))
         val wrapped = LinkedHashMap<String, String>()
         (recipients + me).distinctBy { it.id }.forEach { to ->
+            // Somebody with a broken key can't read along, but doesn't stop everyone else from writing
+            val shared = runCatching { agreement(chat, me.id, to.id, me.public_key, to.public_key) }.getOrElse { if (to.id == me.id) throw it else return@forEach }
             val wrapIv = Seal.random(12)
-            wrapped[to.id.toString()] = Seal.b64u(wrapIv) + "." + Seal.b64u(Seal.lock(agreement(chat, me.id, to.id, me.public_key, to.public_key), wrapIv, messageKey))
+            wrapped[to.id.toString()] = Seal.b64u(wrapIv) + "." + Seal.b64u(Seal.lock(shared, wrapIv, messageKey))
         }
         "e2e2:" + Seal.b64u(json.encodeToString(Envelope.serializer(), Envelope(me.id, wrapped, Seal.b64u(iv), Seal.b64u(text))).encodeToByteArray())
     }

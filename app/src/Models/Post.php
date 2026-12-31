@@ -41,12 +41,17 @@ final class Post
         return $id;
     }
 
-    private static function notifyMentions(int $postId, int $authorId, string $body): void
+    /** The first ten people named in a text. */
+    private static function mentions(string $body): array
     {
-        if (!preg_match_all('/(?:^|[^a-zA-Z0-9_\/])@([a-zA-Z0-9_]{1,30})/', $body, $m)) {
-            return;
-        }
-        foreach (array_unique($m[1]) as $handle) {
+        preg_match_all('/(?:^|[^a-zA-Z0-9_\/])@([a-zA-Z0-9_]{1,30})/', $body, $m);
+        return array_slice(array_values(array_unique(array_map('strtolower', $m[1]))), 0, 10);
+    }
+
+    /** Tells whoever is named. After an edit ($before is the old text) only people who weren't named already. */
+    private static function notifyMentions(int $postId, int $authorId, string $body, string $before = ''): void
+    {
+        foreach (array_diff(self::mentions($body), self::mentions($before)) as $handle) {
             $user = User::findByUsername($handle);
             if ($user && (int) $user['id'] !== $authorId) {
                 Notification::push((int) $user['id'], $authorId, 'mention', $postId);
@@ -423,7 +428,7 @@ final class Post
         }
         $vis = in_array($visibility, ['public', 'followers', 'private'], true) ? $visibility : $post['visibility'];
         $db->run('UPDATE posts SET body = ?, visibility = ?, edited_at = NOW() WHERE id = ?', [$body, $vis, $postId]);
-        self::notifyMentions($postId, $userId, $body);
+        self::notifyMentions($postId, $userId, $body, (string) $post['body']);
         return self::find($postId, $userId);
     }
 

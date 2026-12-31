@@ -34,9 +34,9 @@ class News(context: Context, work: WorkerParameters) : CoroutineWorker(context, 
         val phone = applicationContext as Phone
         if (phone.app.active) return Result.success()
         val token = phone.device.load("token")?.decodeToString() ?: return Result.success()
-        val api = Api(phone.device.server, { Words.language }) {}
+        val api = Api(phone.device.server, { Words.language }) { clear(applicationContext) } // signed out from another device
         api.token = token
-        val now = try { api.get<Pulse>("/pulse") } catch (_: Exception) { return Result.success() }
+        val now = try { api.get<Pulse>("/pulse", "background" to 1) } catch (_: Exception) { return Result.success() }
         val before = phone.device.load(SEEN)?.let { runCatching { json.decodeFromString<Pulse>(it.decodeToString()) }.getOrNull() } ?: Pulse()
         if (phone.app.active) return Result.success()
         tell(CHATS, 1, T("Messages"), T("You have new messages"), now.messages + now.requests, before.messages + before.requests)
